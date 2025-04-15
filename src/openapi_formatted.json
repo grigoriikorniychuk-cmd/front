@@ -1,0 +1,2890 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MedAI API",
+    "description": "API for обработки and анализа звонков клиник",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/admin/clinics": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Register Clinic",
+        "operationId": "register_clinic_api_admin_clinics_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicRegistrationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/clinics/{clinic_id}/refresh-token": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Refresh Amocrm Token",
+        "description": "Обновляет токен for конкретной клиники.\nАдаптация существующего эндпоинта /api/amocrm/refresh-token.",
+        "operationId": "refresh_amocrm_token_api_admin_clinics__clinic_id__refresh_token_post",
+        "parameters": [
+          {
+            "name": "clinic_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Clinic Id"
+            }
+          },
+          {
+            "name": "client_secret",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Client Secret"
+            }
+          },
+          {
+            "name": "redirect_url",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Redirect Url"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/test-mongodb": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Test Mongodb",
+        "description": "Тестирует подключение k MongoDB",
+        "operationId": "test_mongodb_api_admin_test_mongodb_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/amocrm/leads/by-date": {
+      "post": {
+        "tags": [
+          "amocrm"
+        ],
+        "summary": "Get Leads By Date",
+        "description": "Получение списка сделок по дате создания.",
+        "operationId": "get_leads_by_date_api_amocrm_leads_by_date_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadsByDateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/amocrm/leads/get": {
+      "post": {
+        "tags": [
+          "amocrm"
+        ],
+        "summary": "Get Lead",
+        "description": "Получение сделки from AmoCRM по ID.\nАвтоматически использует токены from MongoDB.",
+        "operationId": "get_lead_api_amocrm_leads_get_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/amocrm/lead/contact": {
+      "post": {
+        "tags": [
+          "amocrm"
+        ],
+        "summary": "Get Contact From Lead",
+        "description": "Получение контакта, привязанного k сделке.",
+        "operationId": "get_contact_from_lead_api_amocrm_lead_contact_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/amocrm/contact/call-link": {
+      "post": {
+        "tags": [
+          "amocrm"
+        ],
+        "summary": "Get Call Link",
+        "description": "Получение ссылки на запись звонка from заметок контакта.",
+        "operationId": "get_call_link_api_amocrm_contact_call_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/amocrm/contact/{contact_id}/download-call": {
+      "get": {
+        "tags": [
+          "amocrm"
+        ],
+        "summary": "Download Call",
+        "description": "Скачивание записи звонка and return файла пользователю. Реализация подходит for Ростеком телефонии.",
+        "operationId": "download_call_api_amocrm_contact__contact_id__download_call_get",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Contact Id"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Client Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/amocrm/lead/calls": {
+      "post": {
+        "tags": [
+          "amocrm"
+        ],
+        "summary": "Get Lead Calls",
+        "description": "Получение списка всех звонков сделки s их ссылками.",
+        "operationId": "get_lead_calls_api_amocrm_lead_calls_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/amocrm/lead/{lead_id}/note/{note_id}/download": {
+      "get": {
+        "tags": [
+          "amocrm"
+        ],
+        "summary": "Download Lead Note Call",
+        "description": "Скачивание записи звонка по ID заметки сделки.",
+        "operationId": "download_lead_note_call_api_amocrm_lead__lead_id__note__note_id__download_get",
+        "parameters": [
+          {
+            "name": "lead_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Lead Id"
+            }
+          },
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Note Id"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Client Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/amocrm/lead/{lead_id}/download-call": {
+      "post": {
+        "tags": [
+          "amocrm"
+        ],
+        "summary": "Download Call From Lead",
+        "description": "Скачивание записи звонка from сделки and return файла.\nЕсли note_id not указан, скачивается последняя запись.",
+        "operationId": "download_call_from_lead_api_amocrm_lead__lead_id__download_call_post",
+        "parameters": [
+          {
+            "name": "lead_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Lead Id"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Client Id"
+            }
+          },
+          {
+            "name": "note_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Note Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/amocrm/contact/calls": {
+      "post": {
+        "tags": [
+          "amocrm"
+        ],
+        "summary": "Get Contact Calls",
+        "description": "Получение списка всех звонков контакта s их ссылками.\nВключает расширенную информацию o звонках and проверку ссылок. Подходит for Ростелеком телефонии.",
+        "operationId": "get_contact_calls_api_amocrm_contact_calls_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/amocrm/contact/call/{note_id}/download": {
+      "get": {
+        "tags": [
+          "amocrm"
+        ],
+        "summary": "Download Call By Note Id",
+        "description": "Скачивание записи звонка по ID заметки.\nИспользует упрощенный подход for получения ссылки на запись.",
+        "operationId": "download_call_by_note_id_api_amocrm_contact_call__note_id__download_get",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Note Id"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Client Id"
+            }
+          },
+          {
+            "name": "contact_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contact Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transcribe": {
+      "post": {
+        "tags": [
+          "transcription"
+        ],
+        "summary": "Transcribe Audio",
+        "description": "Транскрибирует аудиофайл s записью звонка and сохраняет результат in текстовый файл.",
+        "operationId": "transcribe_audio_api_transcribe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/amocrm/contact/call/{note_id}/download-and-transcribe": {
+      "post": {
+        "tags": [
+          "transcription"
+        ],
+        "summary": "Download And Transcribe Call",
+        "description": "Скачивает запись звонка and запускает её транскрибацию.\nИспользует реальные имена менеджера and клиента in транскрипции, if они доступны.\nСохраняет информацию o транскрипции in MongoDB.\nАвтоматически определяет администратора по ответственному in AmoCRM.",
+        "operationId": "download_and_transcribe_call_api_amocrm_contact_call__note_id__download_and_transcribe_post",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Note Id"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Client Id"
+            }
+          },
+          {
+            "name": "num_speakers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 2,
+              "title": "Num Speakers"
+            }
+          },
+          {
+            "name": "lead_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lead Id"
+            }
+          },
+          {
+            "name": "contact_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contact Id"
+            }
+          },
+          {
+            "name": "is_first_contact",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Is First Contact"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/amocrm/note/{note_id}/transcript/download": {
+      "get": {
+        "tags": [
+          "transcription"
+        ],
+        "summary": "Download Note Transcript",
+        "description": "Скачивание файла транскрипции звонка по ID заметки.\nИщет файл транскрипции in базе данных and возвращает его пользователю.",
+        "operationId": "download_note_transcript_api_amocrm_note__note_id__transcript_download_get",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Note Id"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Client Id"
+            }
+          },
+          {
+            "name": "lead_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lead Id"
+            }
+          },
+          {
+            "name": "contact_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contact Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transcriptions/{filename}/download": {
+      "get": {
+        "tags": [
+          "transcription"
+        ],
+        "summary": "Download Transcription",
+        "description": "Скачивание файла транскрипции.",
+        "operationId": "download_transcription_api_transcriptions__filename__download_get",
+        "parameters": [
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Filename"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transcriptions": {
+      "get": {
+        "tags": [
+          "transcription"
+        ],
+        "summary": "Get All Transcriptions",
+        "description": "Получение списка всех доступных транскрипций.",
+        "operationId": "get_all_transcriptions_api_transcriptions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transcriptions/search": {
+      "get": {
+        "tags": [
+          "transcription"
+        ],
+        "summary": "Search Transcriptions",
+        "description": "Поиск транскрипций по различным параметрам.",
+        "operationId": "search_transcriptions_api_transcriptions_search_get",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Query"
+            }
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Phone"
+            }
+          },
+          {
+            "name": "note_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Note Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/call/analyze": {
+      "post": {
+        "tags": [
+          "analysis"
+        ],
+        "summary": "Analyze Call",
+        "description": "Анализирует звонок s помощью LLM and формирует отчет.\nСохраняет результаты анализа in MongoDB.\n\nМожно передать либо имя файла транскрипции, либо текст транскрипции напрямую.\n\nArgs:\n    request: Запрос на анализ звонка\n    controller: Контроллер анализа звонков (внедряется автоматически)\n\nReturns:\n    Ответ s результатами анализа",
+        "operationId": "analyze_call_api_call_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallAnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallAnalysisResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/call/analysis/{analysis_id}": {
+      "get": {
+        "tags": [
+          "analysis"
+        ],
+        "summary": "Get Call Analysis",
+        "description": "Получает информацию об анализе звонка по его ID.\n\nArgs:\n    analysis_id: Идентификатор анализа звонка\n    controller: Контроллер анализа звонков (внедряется автоматически)\n\nReturns:\n    Детальная информация об анализе звонка",
+        "operationId": "get_call_analysis_api_call_analysis__analysis_id__get",
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analysis Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallAnalysisModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/call/analysis/note/{note_id}": {
+      "get": {
+        "tags": [
+          "analysis"
+        ],
+        "summary": "Get Call Analysis By Note",
+        "description": "Получает информацию об анализе звонка по ID заметки AmoCRM.\n\nArgs:\n    note_id: Идентификатор заметки AmoCRM\n    controller: Контроллер анализа звонков (внедряется автоматически)\n\nReturns:\n    Детальная информация об анализе звонка",
+        "operationId": "get_call_analysis_by_note_api_call_analysis_note__note_id__get",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Note Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallAnalysisModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/call/metrics": {
+      "get": {
+        "tags": [
+          "analysis"
+        ],
+        "summary": "Get Call Metrics",
+        "description": "Получает агрегированные метрики звонков за указанный период.\n\nArgs:\n    start_date: Начальная дата in формате YYYY-MM-DD\n    end_date: Конечная дата in формате YYYY-MM-DD\n    clinic_id: ID клиники (опционально)\n    administrator_ids: Список ID администраторов (опционально)\n    controller: Контроллер анализа звонков (внедряется автоматически)\n\nReturns:\n    Метрики звонков",
+        "operationId": "get_call_metrics_api_call_metrics_get",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Start Date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "End Date"
+            }
+          },
+          {
+            "name": "clinic_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Clinic Id"
+            }
+          },
+          {
+            "name": "administrator_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Administrator Ids"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallMetricsAggregate"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/call/analytics": {
+      "get": {
+        "tags": [
+          "analysis"
+        ],
+        "summary": "Get Call Analytics",
+        "description": "Получает сводку по анализу звонков за указанный период.\n\nArgs:\n    start_date: Начальная дата in формате YYYY-MM-DD\n    end_date: Конечная дата in формате YYYY-MM-DD\n    clinic_id: ID клиники (опционально)\n    administrator_id: ID администратора (опционально)\n    limit: Максимальное количество записей (по умолчанию 100)\n    offset: Количество пропускаемых записей for пагинации\n    controller: Контроллер анализа звонков (внедряется автоматически)\n\nReturns:\n    Список сводок по анализу звонков",
+        "operationId": "get_call_analytics_api_call_analytics_get",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Start Date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "End Date"
+            }
+          },
+          {
+            "name": "clinic_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Clinic Id"
+            }
+          },
+          {
+            "name": "administrator_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Administrator Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CallAnalysisSummary"
+                  },
+                  "title": "Response Get Call Analytics Api Call Analytics Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/call/update-traffic-sources": {
+      "post": {
+        "tags": [
+          "analysis"
+        ],
+        "summary": "Update Traffic Sources",
+        "description": "Обновляет информацию об источниках трафика for всех записей s неизвестным источником.\n\nArgs:\n    amocrm_config: Конфигурация AmoCRM for доступа k API\n    controller: Контроллер анализа звонков (внедряется автоматически)\n\nReturns:\n    Результат обновления",
+        "operationId": "update_traffic_sources_api_call_update_traffic_sources_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object",
+                "title": "Amocrm Config"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/call/reports/generate": {
+      "post": {
+        "tags": [
+          "call_reports"
+        ],
+        "summary": "Generate Call Report",
+        "description": "Генерирует отчет по звонкам.",
+        "operationId": "generate_call_report_api_call_reports_generate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallReportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/call/reports/{filename}/download": {
+      "get": {
+        "tags": [
+          "call_reports"
+        ],
+        "summary": "Download Report",
+        "description": "Скачивание файла отчета (PDF or Excel).",
+        "operationId": "download_report_api_call_reports__filename__download_get",
+        "parameters": [
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Filename"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/call/reports": {
+      "get": {
+        "tags": [
+          "call_reports"
+        ],
+        "summary": "Get Reports",
+        "description": "Получение списка доступных отчетов.",
+        "operationId": "get_reports_api_call_reports_get",
+        "parameters": [
+          {
+            "name": "clinic_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Clinic Id"
+            }
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End Date"
+            }
+          },
+          {
+            "name": "report_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Report Type"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/call/reports/{report_id}": {
+      "get": {
+        "tags": [
+          "call_reports"
+        ],
+        "summary": "Get Report",
+        "description": "Получение информации об отчете по ID.",
+        "operationId": "get_report_api_call_reports__report_id__get",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/debug-source/{lead_id}": {
+      "get": {
+        "tags": [
+          "call_reports"
+        ],
+        "summary": "Debug Lead Source",
+        "description": "Отладочный эндпоинт for проверки источника трафика in сделке AmoCRM\n\n:param lead_id: ID сделки in AmoCRM\n:param client_id: ID клиента for AmoCRM API (опционально)\n:return: Источник трафика and отладочная информация",
+        "operationId": "debug_lead_source_api_reports_debug_source__lead_id__get",
+        "parameters": [
+          {
+            "name": "lead_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Lead Id"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Client Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/status": {
+      "get": {
+        "summary": "Get Status",
+        "operationId": "get_status_api_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "APIResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "message"
+        ],
+        "title": "APIResponse"
+      },
+      "ApiLinks": {
+        "properties": {
+          "transcription": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcription"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report"
+          }
+        },
+        "type": "object",
+        "title": "ApiLinks",
+        "description": "API-ссылки for доступа k файлам."
+      },
+      "ApiResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "message"
+        ],
+        "title": "ApiResponse"
+      },
+      "CallAnalysisModel": {
+        "properties": {
+          "_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Уникальный идентификатор"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At",
+            "description": "Дата создания"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "Дата обновления"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By",
+            "description": "Создатель"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By",
+            "description": "Обновивший"
+          },
+          "note_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note Id"
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          },
+          "lead_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Id"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "clinic_id": {
+            "type": "string",
+            "title": "Clinic Id"
+          },
+          "administrator_id": {
+            "type": "string",
+            "title": "Administrator Id"
+          },
+          "administrator_name": {
+            "type": "string",
+            "title": "Administrator Name"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "call_type": {
+            "$ref": "#/components/schemas/CallTypeInfo"
+          },
+          "client": {
+            "$ref": "#/components/schemas/ClientInfo"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/CallMetrics"
+          },
+          "conversion": {
+            "type": "boolean",
+            "title": "Conversion",
+            "default": false
+          },
+          "files": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileLinks"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "links": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiLinks"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "analysis_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Text"
+          },
+          "transcription_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcription Text"
+          },
+          "classification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classification"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clinic_id",
+          "administrator_id",
+          "administrator_name",
+          "timestamp",
+          "date",
+          "call_type",
+          "client",
+          "metrics"
+        ],
+        "title": "CallAnalysisModel",
+        "description": "Модель данных анализа звонка."
+      },
+      "CallAnalysisRequest": {
+        "properties": {
+          "transcription_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcription Filename"
+          },
+          "transcription_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcription Text"
+          },
+          "note_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note Id"
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          },
+          "lead_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Id"
+          },
+          "administrator_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Administrator Id"
+          },
+          "clinic_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clinic Id"
+          },
+          "call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Id"
+          },
+          "meta_info": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta Info"
+          }
+        },
+        "type": "object",
+        "title": "CallAnalysisRequest",
+        "description": "Запрос на анализ звонка."
+      },
+      "CallAnalysisResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "message"
+        ],
+        "title": "CallAnalysisResponse",
+        "description": "Ответ на запрос анализа звонка."
+      },
+      "CallAnalysisSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "administrator_name": {
+            "type": "string",
+            "title": "Administrator Name"
+          },
+          "client_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Phone"
+          },
+          "call_category": {
+            "type": "string",
+            "title": "Call Category"
+          },
+          "call_direction": {
+            "$ref": "#/components/schemas/CallDirectionEnum"
+          },
+          "overall_score": {
+            "type": "number",
+            "title": "Overall Score"
+          },
+          "conversion": {
+            "type": "boolean",
+            "title": "Conversion"
+          },
+          "satisfaction": {
+            "$ref": "#/components/schemas/SatisfactionEnum"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "date",
+          "timestamp",
+          "administrator_name",
+          "call_category",
+          "call_direction",
+          "overall_score",
+          "conversion",
+          "satisfaction"
+        ],
+        "title": "CallAnalysisSummary",
+        "description": "Сводка результатов анализа for отображения in списке."
+      },
+      "CallCategoryEnum": {
+        "type": "integer",
+        "enum": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "title": "CallCategoryEnum",
+        "description": "Категории звонков."
+      },
+      "CallDirectionEnum": {
+        "type": "string",
+        "enum": [
+          "incoming",
+          "outgoing"
+        ],
+        "title": "CallDirectionEnum",
+        "description": "Направление звонка (входящий/исходящий)."
+      },
+      "CallMetrics": {
+        "properties": {
+          "greeting": {
+            "type": "integer",
+            "title": "Greeting",
+            "default": 0
+          },
+          "needs_identification": {
+            "type": "integer",
+            "title": "Needs Identification",
+            "default": 0
+          },
+          "solution_proposal": {
+            "type": "integer",
+            "title": "Solution Proposal",
+            "default": 0
+          },
+          "objection_handling": {
+            "type": "integer",
+            "title": "Objection Handling",
+            "default": 0
+          },
+          "call_closing": {
+            "type": "integer",
+            "title": "Call Closing",
+            "default": 0
+          },
+          "tone": {
+            "$ref": "#/components/schemas/ToneEnum",
+            "default": "neutral"
+          },
+          "customer_satisfaction": {
+            "$ref": "#/components/schemas/SatisfactionEnum",
+            "default": "medium"
+          },
+          "overall_score": {
+            "type": "number",
+            "title": "Overall Score",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "title": "CallMetrics",
+        "description": "Метрики оценки звонка."
+      },
+      "CallMetricsAggregate": {
+        "properties": {
+          "total_calls": {
+            "type": "integer",
+            "title": "Total Calls",
+            "default": 0
+          },
+          "incoming_calls": {
+            "type": "integer",
+            "title": "Incoming Calls",
+            "default": 0
+          },
+          "outgoing_calls": {
+            "type": "integer",
+            "title": "Outgoing Calls",
+            "default": 0
+          },
+          "conversion_count": {
+            "type": "integer",
+            "title": "Conversion Count",
+            "default": 0
+          },
+          "conversion_rate": {
+            "type": "number",
+            "title": "Conversion Rate",
+            "default": 0.0
+          },
+          "avg_score": {
+            "type": "number",
+            "title": "Avg Score",
+            "default": 0.0
+          },
+          "administrators": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Administrators",
+            "default": []
+          },
+          "call_types": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Call Types",
+            "default": {}
+          },
+          "traffic_sources": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Traffic Sources",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "title": "CallMetricsAggregate",
+        "description": "Агрегированные метрики по звонкам."
+      },
+      "CallReportRequest": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "title": "Start Date",
+            "description": "Начальная дата отчета (DD.MM.YYYY)"
+          },
+          "end_date": {
+            "type": "string",
+            "title": "End Date",
+            "description": "Конечная дата отчета (DD.MM.YYYY)"
+          },
+          "clinic_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clinic Id",
+            "description": "ID клиники (если нужен отчет по одной клинике)"
+          },
+          "administrator_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Administrator Ids",
+            "description": "Список ID администраторов (если пусто, то все)"
+          },
+          "report_type": {
+            "$ref": "#/components/schemas/ReportType",
+            "description": "Тип отчета: full, summary, individual",
+            "default": "full"
+          },
+          "email_recipients": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Recipients",
+            "description": "Список email for отправки отчета"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_date",
+          "end_date"
+        ],
+        "title": "CallReportRequest",
+        "description": "Запрос на создание отчета по звонкам"
+      },
+      "CallReportResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "message"
+        ],
+        "title": "CallReportResponse",
+        "description": "Ответ на запрос создания отчета"
+      },
+      "CallTypeInfo": {
+        "properties": {
+          "direction": {
+            "$ref": "#/components/schemas/CallDirectionEnum",
+            "default": "incoming"
+          },
+          "category": {
+            "$ref": "#/components/schemas/CallCategoryEnum",
+            "default": 8
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name",
+            "default": "Другое"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "duration_formatted": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Formatted"
+          }
+        },
+        "type": "object",
+        "title": "CallTypeInfo",
+        "description": "Информация o типе звонка."
+      },
+      "ClientInfo": {
+        "properties": {
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "Unknown"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "title": "ClientInfo",
+        "description": "Информация o клиенте."
+      },
+      "ClinicRegistrationRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Название клиники"
+          },
+          "amocrm_subdomain": {
+            "type": "string",
+            "title": "Amocrm Subdomain",
+            "description": "Поддомен AmoCRM (example in example.amocrm.ru)"
+          },
+          "client_id": {
+            "type": "string",
+            "title": "Client Id",
+            "description": "Client ID from интеграции AmoCRM"
+          },
+          "client_secret": {
+            "type": "string",
+            "title": "Client Secret",
+            "description": "Client Secret from интеграции AmoCRM"
+          },
+          "redirect_url": {
+            "type": "string",
+            "title": "Redirect Url",
+            "description": "URL перенаправления from настроек интеграции"
+          },
+          "auth_code": {
+            "type": "string",
+            "title": "Auth Code",
+            "description": "Код авторизации AmoCRM"
+          },
+          "amocrm_pipeline_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amocrm Pipeline Id",
+            "description": "ID воронки in AmoCRM"
+          },
+          "monthly_limit": {
+            "type": "integer",
+            "title": "Monthly Limit",
+            "description": "Месячный лимит звонков for клиники",
+            "default": 100
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "amocrm_subdomain",
+          "client_id",
+          "client_secret",
+          "redirect_url",
+          "auth_code"
+        ],
+        "title": "ClinicRegistrationRequest"
+      },
+      "ContactRequest": {
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "title": "Client Id",
+            "description": "Client ID from интеграции AmoCRM"
+          },
+          "contact_id": {
+            "type": "integer",
+            "title": "Contact Id",
+            "description": "ID контакта in AmoCRM"
+          }
+        },
+        "type": "object",
+        "required": [
+          "client_id",
+          "contact_id"
+        ],
+        "title": "ContactRequest"
+      },
+      "FileLinks": {
+        "properties": {
+          "transcription": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcription"
+          },
+          "analysis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio"
+          }
+        },
+        "type": "object",
+        "title": "FileLinks",
+        "description": "Ссылки на файлы, связанные со звонком."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LeadRequest": {
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "title": "Client Id",
+            "description": "Client ID from интеграции AmoCRM"
+          },
+          "lead_id": {
+            "type": "integer",
+            "title": "Lead Id",
+            "description": "ID сделки in AmoCRM"
+          }
+        },
+        "type": "object",
+        "required": [
+          "client_id",
+          "lead_id"
+        ],
+        "title": "LeadRequest"
+      },
+      "LeadsByDateRequest": {
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "title": "Client Id",
+            "description": "Client ID from интеграции AmoCRM"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date",
+            "description": "Дата in формате ДД.ММ.ГГГГ (например, 13.03.2025)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "client_id",
+          "date"
+        ],
+        "title": "LeadsByDateRequest"
+      },
+      "ReportType": {
+        "type": "string",
+        "enum": [
+          "full",
+          "summary",
+          "individual"
+        ],
+        "title": "ReportType",
+        "description": "Типы отчетов"
+      },
+      "SatisfactionEnum": {
+        "type": "string",
+        "enum": [
+          "high",
+          "medium",
+          "low"
+        ],
+        "title": "SatisfactionEnum",
+        "description": "Уровень удовлетворенности клиента."
+      },
+      "ToneEnum": {
+        "type": "string",
+        "enum": [
+          "positive",
+          "neutral",
+          "negative"
+        ],
+        "title": "ToneEnum",
+        "description": "Тональность звонка."
+      },
+      "TranscriptionRequest": {
+        "properties": {
+          "audio_filename": {
+            "type": "string",
+            "title": "Audio Filename",
+            "description": "Имя файла in папке audio for транскрибации"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone",
+            "description": "Номер телефона for имени файла результата"
+          },
+          "note_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note Id",
+            "description": "ID заметки for связи s записью звонка"
+          },
+          "num_speakers": {
+            "type": "integer",
+            "title": "Num Speakers",
+            "description": "Количество говорящих for распознавания",
+            "default": 2
+          },
+          "diarize": {
+            "type": "boolean",
+            "title": "Diarize",
+            "description": "Включить диаризацию (разделение по говорящим)",
+            "default": true
+          },
+          "administrator_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Administrator Id",
+            "description": "ID администратора for обновления лимитов"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio_filename"
+        ],
+        "title": "TranscriptionRequest"
+      },
+      "TranscriptionResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "message"
+        ],
+        "title": "TranscriptionResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

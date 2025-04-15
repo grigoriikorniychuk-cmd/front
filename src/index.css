@@ -5,9 +5,60 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background-color: #0f1218;
 }
 
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
+}
+
+/* Градиентный баннер в стиле PlanetScale */
+.gradient-banner {
+  background: linear-gradient(90deg, #e94057 0%, #8a2be2 50%, #f27121 100%);
+  padding: 0.5rem 1rem;
+  border-radius: 0 0 12px 12px;
+  margin-bottom: 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: white;
+  font-weight: 500;
+}
+
+/* Градиентный текст */
+.gradient-text {
+  background: linear-gradient(90deg, #8a2be2 0%, #e94057 50%, #f27121 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline;
+}
+
+/* Стили для кнопок */
+.gradient-button {
+  background: linear-gradient(90deg, #e94057 0%, #8a2be2 100%);
+  border: none;
+  color: white;
+  padding: 0.5rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 500;
+  transition: all 0.3s;
+}
+
+.gradient-button:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(138, 43, 226, 0.3);
+}
+
+/* Стили для карточек */
+.card-hover {
+  transition: all 0.3s;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
 }

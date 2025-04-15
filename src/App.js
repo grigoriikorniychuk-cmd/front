@@ -1,25 +1,48 @@
-import logo from './logo.svg';
-import './App.css';
+import React from "react";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+import ClinicRegistration from "./ClinicRegistration";
+import TokenRefresher from "./TokenRefresher";
+import SearchPage from "./pages/search-page/SearchPage";
+import { ReportsPage } from "./pages/reports-page/ReportsPage";
+import Navigation from "./widgets/navigation/Navigation";
 
-function App() {
+// Основной компонент приложения
+const App = () => {
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <Router>
+      <div className="min-h-screen bg-gray-900 text-gray-100">
+        <div className="gradient-banner">
+          <span>Получите доступ к медицинской платформе бесплатно!</span>
+          <button className="text-xs bg-white bg-opacity-20 px-2 py-1 rounded">×</button>
+        </div>
+        <div className="max-w-6xl mx-auto p-6">
+          <div className="flex justify-between items-center mb-8">
+            <div>
+              <h1 className="text-4xl font-bold text-white mb-1">
+                MedAI <span className="gradient-text">ClientAPP</span>
+              </h1>
+              <p className="text-gray-400">Современная платформа для медицинских учреждений</p>
+            </div>
+          </div>
+
+          <Navigation />
+
+          <Routes>
+            <Route path="/" element={<SearchPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/register-clinic" element={<ClinicRegistration />} />
+            <Route path="/refresh-token" element={<TokenRefresher />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
+      </div>
+    </Router>
   );
-}
+};
 
 export default App;

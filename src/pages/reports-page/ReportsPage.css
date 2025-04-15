@@ -1,0 +1,30 @@
+.reports-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.page-header {
+  margin-bottom: 2rem;
+}
+
+.gradient-button {
+  background: linear-gradient(to right, #8a2387, #e94057, #f27121);
+  color: white;
+  font-weight: 500;
+  border-radius: 0.375rem;
+  transition: opacity 0.3s;
+}
+
+.gradient-button:hover {
+  opacity: 0.9;
+}
+
+.gradient-button:active {
+  opacity: 0.8;
+}
+
+.gradient-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
