@@ -340,21 +340,25 @@ export const getReports = async (clientId, params = {}) => {
   try {
     // Формируем URL с параметрами запроса
     const queryParams = new URLSearchParams();
-    
+
     if (clientId) queryParams.append("client_id", clientId);
     if (params.clinic_id) queryParams.append("clinic_id", params.clinic_id);
     if (params.start_date) queryParams.append("start_date", params.start_date);
     if (params.end_date) queryParams.append("end_date", params.end_date);
-    if (params.report_type) queryParams.append("report_type", params.report_type);
+    if (params.report_type)
+      queryParams.append("report_type", params.report_type);
     if (params.limit) queryParams.append("limit", params.limit);
     if (params.skip) queryParams.append("skip", params.skip);
 
-    const response = await fetch(`${API_BASE_URL}/call/reports?${queryParams.toString()}`, {
-      method: "GET",
-      headers: {
-        "Accept": "application/json"
+    const response = await fetch(
+      `${API_BASE_URL}/call/reports?${queryParams.toString()}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+        },
       }
-    });
+    );
 
     const data = await response.json();
 
@@ -379,8 +383,8 @@ export const getReportById = async (reportId) => {
     const response = await fetch(`${API_BASE_URL}/call/reports/${reportId}`, {
       method: "GET",
       headers: {
-        "Accept": "application/json"
-      }
+        Accept: "application/json",
+      },
     });
 
     const data = await response.json();
@@ -414,4 +418,219 @@ export const isValidDateFormat = (date) => {
   // Регулярное выражение для проверки формата даты ДД.ММ.ГГГГ
   const dateRegex = /^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.\d{4}$/;
   return dateRegex.test(date);
+};
+
+/**
+ * Синхронизация звонков по дате
+ * @param {string} date - Дата в формате ДД.ММ.ГГГГ
+ * @param {string} clientId - ID клиента AmoCRM
+ * @returns {Promise} - Ответ от API
+ */
+export const syncCallsByDate = async (date, clientId) => {
+  try {
+    // Формируем URL с параметрами запроса
+    const queryParams = new URLSearchParams();
+    if (date) queryParams.append("date", date);
+    if (clientId) queryParams.append("client_id", clientId);
+
+    const response = await fetch(
+      `${API_BASE_URL}/calls/sync-by-date?${queryParams.toString()}`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+        },
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Произошла ошибка при синхронизации звонков"
+      );
+    }
+
+    return data;
+  } catch (error) {
+    console.error("Error syncing calls by date:", error);
+    throw error;
+  }
+};
+
+/**
+ * Получение списка звонков из базы за период
+ * @param {string} startDate - Начальная дата в формате ГГГГ-ММ-ДД
+ * @param {string} endDate - Конечная дата в формате ГГГГ-ММ-ДД
+ * @param {number} limit - Максимальное количество звонков
+ * @param {number} skip - Количество записей для пропуска (для пагинации)
+ * @returns {Promise} - Ответ от API
+ */
+export const getCallsList = async (
+  startDate,
+  endDate,
+  limit = 50,
+  skip = 0
+) => {
+  try {
+    // Формируем URL с параметрами запроса
+    const queryParams = new URLSearchParams();
+    if (startDate) queryParams.append("start_date", startDate);
+    if (endDate) queryParams.append("end_date", endDate);
+    if (limit) queryParams.append("limit", limit);
+    if (skip !== undefined) queryParams.append("skip", skip);
+
+    const response = await fetch(
+      `${API_BASE_URL}/calls/list?${queryParams.toString()}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+        },
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Произошла ошибка при получении списка звонков"
+      );
+    }
+
+    return data;
+  } catch (error) {
+    console.error("Error fetching calls list:", error);
+    throw error;
+  }
+};
+
+/**
+ * Загрузка и транскрибация звонка по ID
+ * @param {string} callId - ID звонка
+ * @param {number} numSpeakers - Количество говорящих для распознавания
+ * @returns {Promise} - Ответ от API
+ */
+export const downloadAndTranscribeCallById = async (
+  callId,
+  numSpeakers = 2
+) => {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/calls/download-and-transcribe/${callId}?num_speakers=${numSpeakers}`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+        },
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Произошла ошибка при загрузке и транскрибации звонка"
+      );
+    }
+
+    return data;
+  } catch (error) {
+    console.error("Error downloading and transcribing call:", error);
+    throw error;
+  }
+};
+
+/**
+ * Скачивание транскрибации по имени файла
+ * @param {string} filename - Имя файла транскрибации
+ * @returns {string} - URL для скачивания файла
+ */
+export const downloadTranscriptionByFilename = (filename) => {
+  return `${API_BASE_URL}/transcriptions/${filename}/download`;
+};
+
+/**
+ * Анализ звонка по ID
+ * @param {string} callId - ID звонка
+ * @returns {Promise} - Ответ от API
+ */
+export const analyzeCallById = async (callId) => {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/call/analyze-call-new/${callId}`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+        },
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Произошла ошибка при анализе звонка");
+    }
+
+    return data;
+  } catch (error) {
+    console.error("Error analyzing call:", error);
+    throw error;
+  }
+};
+
+/**
+ * Генерация отчёта по звонкам (новый метод)
+ * @param {object} reportData - Данные для генерации отчёта (start_date, end_date, clinic_id)
+ * @returns {Promise} - Ответ от API
+ */
+export const generateCallReportNew = async (reportData) => {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/reports/generate_call_report`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          start_date: reportData.start_date,
+          end_date: reportData.end_date,
+          clinic_id: reportData.clinic_id,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Произошла ошибка при генерации отчёта");
+    }
+
+    console.log("Ответ от API:", data);
+    return data;
+  } catch (error) {
+    console.error("Error generating call report:", error);
+    throw error;
+  }
+};
+
+/**
+ * Скачивание отчёта по имени файла
+ * @param {string} filename - Имя файла отчёта
+ * @returns {string} - URL для скачивания файла
+ */
+export const downloadCallReportByFilename = (filename) => {
+  return `${API_BASE_URL}/call/reports/${filename}/download`;
+};
+
+/**
+ * Скачивание аудиофайла звонка
+ * @param {string} callId - ID звонка
+ * @returns {string} - URL для скачивания аудиофайла
+ */
+export const downloadCallAudio = (callId) => {
+  return `${API_BASE_URL}/calls/download/${callId}`;
 };

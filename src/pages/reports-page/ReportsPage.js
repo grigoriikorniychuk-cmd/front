@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { generateReport } from "../../api";
+import { generateCallReportNew, downloadCallReportByFilename } from "../../api";
 import "./ReportsPage.css";
 
 export const ReportsPage = () => {
@@ -14,7 +14,8 @@ export const ReportsPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
-  const clientId = queryParams.get("client_id") || localStorage.getItem("clientId") || "";
+  const clientId =
+    queryParams.get("client_id") || localStorage.getItem("clientId") || "";
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -30,18 +31,44 @@ export const ReportsPage = () => {
       const reportData = {
         start_date: startDate,
         end_date: endDate,
-        clinic_id: clinicId || undefined,
+        clinic_id: clinicId || clientId || undefined,
         administrator_ids: adminIdsArray.length > 0 ? adminIdsArray : undefined,
         report_type: "full",
       };
 
-      const response = await generateReport(clientId, reportData);
-      
-      if (!response.success) {
-        throw new Error(response.message || "Не удалось сгенерировать отчёт");
-      }
+      const response = await generateCallReportNew(reportData);
 
-      setReportResult(response.data);
+      // Обработка успешного ответа
+      if (response.status === "success" || response.message) {
+        console.log("Ответ от сервера:", response);
+
+        // Получаем полный путь к файлу из ответа
+        const fullPath = response.filename;
+        console.log("Полный путь к файлу:", fullPath);
+
+        // Извлекаем только имя файла из полного пути
+        let fileName = fullPath;
+        if (fullPath && fullPath.includes("/")) {
+          fileName = fullPath.split("/").pop();
+        }
+        console.log("Извлеченное имя файла:", fileName);
+
+        // Формируем результат для отображения
+        const reportData = {
+          filename: fileName,
+          fullPath: fullPath,
+          createdAt: new Date().toLocaleString(),
+          startDate: startDate,
+          endDate: endDate,
+          reportType: "full",
+          clinicId: clinicId || clientId || "Все клиники",
+        };
+
+        console.log("Сформированные данные отчёта:", reportData);
+        setReportResult(reportData);
+      } else {
+        throw new Error("Не удалось сгенерировать отчёт");
+      }
     } catch (err) {
       console.error("Error generating report:", err);
       setError(err.message || "Произошла ошибка при генерации отчёта");
@@ -50,24 +77,35 @@ export const ReportsPage = () => {
     }
   };
 
-  const handleDownloadReport = (fileType) => {
-    if (!reportResult || !reportResult.files) return;
-    
-    const fileUrl = fileType === 'pdf' 
-      ? reportResult.files.pdf_url 
-      : reportResult.files.excel_url;
-      
-    if (fileUrl) {
-      window.open(fileUrl, "_blank");
-    } else {
-      setError(`Файл ${fileType.toUpperCase()} недоступен`);
+  const handleDownloadReport = () => {
+    if (!reportResult) {
+      console.error("Нет данных о результате отчёта");
+      return;
     }
+
+    console.log("Данные отчёта:", reportResult);
+
+    if (!reportResult.filename && !reportResult.fileBaseName) {
+      setError("Имя файла отчёта не найдено");
+      return;
+    }
+
+    // Используем fileBaseName, если оно есть, иначе filename
+    const fileName = reportResult.fileBaseName || reportResult.filename;
+    console.log("Имя файла для скачивания:", fileName);
+
+    // Открываем URL для скачивания отчёта, используя только имя файла без пути
+    const fileUrl = downloadCallReportByFilename(fileName);
+    console.log("URL для скачивания:", fileUrl);
+    window.open(fileUrl, "_blank");
   };
 
   return (
     <div className="reports-page">
       <div className="page-header">
-        <h1 className="text-3xl font-bold text-white mb-4">Генерация отчётов</h1>
+        <h1 className="text-3xl font-bold text-white mb-4">
+          Генерация отчётов
+        </h1>
         <p className="text-gray-300 mb-6">
           Выберите период и параметры для генерации отчёта по звонкам
         </p>
@@ -177,41 +215,36 @@ export const ReportsPage = () => {
 
       {reportResult && (
         <div className="bg-gray-800 rounded-lg shadow-lg p-6">
-          <h2 className="text-xl font-semibold text-white mb-4">Отчёт успешно сгенерирован</h2>
+          <h2 className="text-xl font-semibold text-white mb-4">
+            Отчёт успешно сгенерирован
+          </h2>
           <div className="bg-gray-700/50 rounded-md p-4 mb-5 border border-gray-600">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <p className="text-gray-400 text-sm">ID отчёта:</p>
-                <p className="text-white">{reportResult.report_id}</p>
+                <p className="text-gray-400 text-sm">Имя файла:</p>
+                <p className="text-white">{reportResult.filename}</p>
               </div>
               <div>
                 <p className="text-gray-400 text-sm">Период:</p>
                 <p className="text-white">
-                  {reportResult.start_date} — {reportResult.end_date}
+                  {reportResult.startDate} — {reportResult.endDate}
                 </p>
               </div>
               <div>
                 <p className="text-gray-400 text-sm">Дата создания:</p>
-                <p className="text-white">{reportResult.created_at}</p>
+                <p className="text-white">{reportResult.createdAt}</p>
               </div>
               <div>
-                <p className="text-gray-400 text-sm">Тип отчёта:</p>
-                <p className="text-white">
-                  {reportResult.report_type === "full"
-                    ? "Полный"
-                    : reportResult.report_type === "summary"
-                    ? "Краткий"
-                    : "Индивидуальный"}
-                </p>
+                <p className="text-gray-400 text-sm">Клиника:</p>
+                <p className="text-white">{reportResult.clinicId}</p>
               </div>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-4">
             <button
-              onClick={() => handleDownloadReport("pdf")}
+              onClick={handleDownloadReport}
               className="bg-gradient-to-r from-red-500 to-red-700 hover:from-red-600 hover:to-red-800 text-white px-4 py-2 rounded-md flex items-center"
-              disabled={!reportResult.files || !reportResult.files.pdf_url}
             >
               <svg
                 className="h-5 w-5 mr-2"
@@ -225,26 +258,7 @@ export const ReportsPage = () => {
                   clipRule="evenodd"
                 ></path>
               </svg>
-              Скачать PDF отчёт
-            </button>
-            <button
-              onClick={() => handleDownloadReport("excel")}
-              className="bg-gradient-to-r from-green-500 to-green-700 hover:from-green-600 hover:to-green-800 text-white px-4 py-2 rounded-md flex items-center"
-              disabled={!reportResult.files || !reportResult.files.excel_url}
-            >
-              <svg
-                className="h-5 w-5 mr-2"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z"
-                  clipRule="evenodd"
-                ></path>
-              </svg>
-              Скачать Excel отчёт
+              Скачать отчёт
             </button>
           </div>
         </div>
