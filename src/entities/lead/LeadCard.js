@@ -1,5 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { getLeadContact, getContactCalls, downloadCall } from "../../api";
+import {
+  getLeadContact,
+  getContactCalls,
+  downloadCall,
+  downloadAndTranscribeCall,
+  downloadAndTranscribeCallById,
+  getLeadsFromCalls,
+  syncCallsByDate,
+} from "../../api";
 
 export const LeadCard = ({ lead, clientId }) => {
   const [contact, setContact] = useState(null);
@@ -115,7 +123,37 @@ export const LeadCard = ({ lead, clientId }) => {
         throw new Error(callsData.message || "Не удалось загрузить звонки");
       }
 
-      setCalls(callsData.data.calls || []);
+      // Шаг 3: Для транскрибации нам нужны MongoDB ID звонков
+      // Получаем их из базы данных
+      const dbCallsData = await getLeadsFromCalls(null, null, clientId, 200, 0);
+      let callsWithMongoId = callsData.data.calls || [];
+
+      // Если успешно получили звонки из базы, добавляем MongoDB ID к звонкам
+      if (
+        dbCallsData &&
+        dbCallsData.success &&
+        dbCallsData.data &&
+        dbCallsData.data.calls &&
+        Array.isArray(dbCallsData.data.calls)
+      ) {
+        // Создаем карту MongoDB ID по note_id для быстрого поиска
+        const mongoIdMap = {};
+        dbCallsData.data.calls.forEach((dbCall) => {
+          if (dbCall.note_id && dbCall._id) {
+            mongoIdMap[dbCall.note_id] = dbCall._id;
+          }
+        });
+
+        // Добавляем MongoDB ID к звонкам
+        callsWithMongoId = callsWithMongoId.map((call) => ({
+          ...call,
+          _id: mongoIdMap[call.id],
+        }));
+
+        console.log("Звонки с добавленными MongoDB ID:", callsWithMongoId);
+      }
+
+      setCalls(callsWithMongoId);
     } catch (err) {
       console.error("Error loading calls:", err);
       // Проверяем, содержит ли сообщение об ошибке статус 404
@@ -145,94 +183,234 @@ export const LeadCard = ({ lead, clientId }) => {
 
   // Функция для скачивания транскрипции
   const handleDownloadTranscription = (filename) => {
-    if (!filename) {
+    // Получаем имя файла из разных возможных источников
+    let actualFilename = filename;
+
+    // Поддержка разных форматов ответа API
+    if (!actualFilename) {
       console.error("Имя файла транскрипции не найдено");
-      alert("Ошибка: имя файла транскрипции не найдено");
       return;
     }
 
     // Логирование для дебага
-    console.log("Скачивание транскрипции. Имя файла:", filename);
+    console.log("Скачивание транскрипции. Имя файла:", actualFilename);
 
     try {
       // Формируем URL для скачивания файла транскрипции
-      const downloadUrl = `https://api.mlab-electronics.ru/api/transcriptions/${filename}/download`;
+      const downloadUrl = `https://api.mlab-electronics.ru/api/transcriptions/${actualFilename}/download`;
       console.log("URL для скачивания транскрипции:", downloadUrl);
 
-      // Создаем элемент <a> для скачивания, чтобы обойти возможную блокировку всплывающих окон
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      // Открываем URL в новой вкладке для скачивания
+      window.open(downloadUrl, "_blank");
 
       console.log("Запрос на скачивание отправлен");
     } catch (error) {
       console.error("Ошибка при скачивании транскрипции:", error);
-      alert("Ошибка при скачивании: " + error.message);
     }
   };
 
   // Функция для транскрибации звонка
   const handleTranscribeCall = async (noteId) => {
-    if (!contact || !contact.id) {
-      console.error("ID контакта не найден");
-      return;
-    }
-
     // Устанавливаем статус транскрибации
     setTranscribingCallId(noteId);
 
     try {
-      // Формируем URL для запроса транскрибации
-      const transcribeUrl = `https://api.mlab-electronics.ru/api/amocrm/contact/call/${noteId}/download-and-transcribe?client_id=${clientId}&num_speakers=2&lead_id=${lead.id}&contact_id=${contact.id}&is_first_contact=false`;
+      console.log("=== Начало транскрибации звонка ===");
+      console.log("noteId:", noteId, "тип:", typeof noteId);
+      console.log("clientId:", clientId);
 
-      console.log("URL для транскрибации:", transcribeUrl);
+      // Находим звонок в нашем локальном состоянии по note_id
+      const currentCall = calls.find((call) => call.id === noteId);
 
-      // Вызываем API для транскрибации
-      const response = await fetch(transcribeUrl, {
-        method: "POST",
-        headers: {
-          accept: "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ошибка: ${response.status}`);
+      if (!currentCall) {
+        console.error(
+          `Звонок с note_id ${noteId} не найден в локальном состоянии`
+        );
+        return;
       }
+
+      console.log("Транскрибация звонка:", currentCall);
+
+      // Проверяем, есть ли у звонка MongoDB ID
+      let mongoId = null;
+
+      // Если у звонка уже есть MongoDB ID, используем его
+      if (currentCall._id) {
+        console.log(
+          "Используем MongoDB ID из локального состояния:",
+          currentCall._id
+        );
+        mongoId = currentCall._id;
+      } else {
+        // Иначе получаем ID из базы данных
+        console.log(
+          "MongoDB ID не найден в локальном состоянии, ищем в базе данных"
+        );
+
+        // Перед запросом синхронизируем звонки для актуализации базы
+        try {
+          // Получаем дату из созданной сделки или текущую дату
+          let syncDate = "";
+          if (lead && lead.created_date) {
+            const dateMatch = lead.created_date.match(/(\d{2}\.\d{2}\.\d{4})/);
+            if (dateMatch && dateMatch[1]) {
+              syncDate = dateMatch[1];
+            }
+          }
+
+          if (!syncDate) {
+            const today = new Date();
+            syncDate = `${String(today.getDate()).padStart(2, "0")}.${String(
+              today.getMonth() + 1
+            ).padStart(2, "0")}.${today.getFullYear()}`;
+          }
+
+          console.log(`Синхронизация звонков за ${syncDate}...`);
+          const syncResult = await syncCallsByDate(syncDate, clientId);
+          console.log("Результат синхронизации:", syncResult);
+
+          // Задержка для завершения синхронизации
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+        } catch (syncError) {
+          console.error("Ошибка при синхронизации звонков:", syncError);
+        }
+
+        const callsData = await getLeadsFromCalls(null, null, clientId, 200, 0);
+
+        // Выводим структуру ответа для отладки
+        console.log(
+          "Структура ответа от API:",
+          Object.keys(callsData),
+          callsData.success ? "success: true" : "success: false"
+        );
+
+        // Проверяем структуру ответа API - данные находятся в callsData.data.calls
+        if (
+          !callsData ||
+          !callsData.success ||
+          !callsData.data ||
+          !callsData.data.calls ||
+          !Array.isArray(callsData.data.calls)
+        ) {
+          console.error(
+            "Ошибка: не удалось получить звонки из базы данных или неверная структура ответа",
+            callsData
+          );
+          return;
+        }
+
+        // Выводим первые несколько звонков для отладки
+        console.log(
+          "Звонки из базы (первые 5):",
+          callsData.data.calls.slice(0, 5)
+        );
+
+        // Находим звонок в базе данных с совпадающим note_id
+        const dbCall = callsData.data.calls.find(
+          (call) =>
+            String(call.note_id) === String(noteId) ||
+            call.note_id === Number(noteId)
+        );
+
+        if (!dbCall || !dbCall._id) {
+          // Запасной метод: если в базе звонок не найден, используем старый API метод для непосредственной транскрибации
+          console.log(
+            "Не найден звонок в базе данных, используем прямую транскрибацию через контакт"
+          );
+
+          if (!contact || !contact.id) {
+            console.error("ID контакта не найден для прямой транскрибации");
+            return;
+          }
+
+          try {
+            console.log("Прямая транскрибация звонка через API контакта");
+            const directData = await fetch(
+              `https://api.mlab-electronics.ru/api/amocrm/contact/call/${noteId}/download-and-transcribe?client_id=${clientId}&num_speakers=2&lead_id=${lead.id}&contact_id=${contact.id}`,
+              {
+                method: "POST",
+                headers: {
+                  accept: "application/json",
+                },
+              }
+            );
+
+            const directResponse = await directData.json();
+            console.log("Ответ прямой транскрибации:", directResponse);
+
+            if (directResponse.success) {
+              // Нормализуем данные для прямой транскрибации
+              const directResponseData = directResponse.data || {};
+              if (
+                directResponseData.transcription_file &&
+                !directResponseData.transcription_filename
+              ) {
+                directResponseData.transcription_filename =
+                  directResponseData.transcription_file;
+              }
+
+              setTranscribedCalls((prev) => ({
+                ...prev,
+                [noteId]: directResponseData,
+              }));
+              console.log("Сохранено в transcribedCalls:", directResponseData);
+            } else {
+              console.error(
+                "Ошибка при прямой транскрибации:",
+                directResponse.message
+              );
+            }
+
+            return;
+          } catch (directError) {
+            console.error(
+              "Ошибка при прямой транскрибации звонка:",
+              directError
+            );
+            return;
+          }
+        }
+
+        console.log("Найден звонок в базе данных:", dbCall);
+        mongoId = dbCall._id;
+      }
+
+      if (!mongoId) {
+        console.error("Не удалось получить MongoDB ID для звонка");
+        return;
+      }
+
+      // Выполняем прямой запрос к API с MongoDB ID звонка
+      const response = await fetch(
+        `https://api.mlab-electronics.ru/api/calls/download-and-transcribe/${mongoId}?num_speakers=2`,
+        {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+          },
+        }
+      );
 
       const data = await response.json();
       console.log("Ответ API транскрибации:", data);
 
-      // Сохраняем информацию о транскрибации
       if (data.success) {
-        const transcriptionData = data.data || {};
-
-        // Проверяем наличие имени файла в ответе - используем transcription_file вместо transcription_filename
-        if (!transcriptionData.transcription_file) {
-          console.warn(
-            "В ответе API отсутствует имя файла транскрипции:",
-            transcriptionData
-          );
+        // Проверяем, есть ли transcription_filename в ответе, если нет - используем transcription_file
+        const responseData = data.data || {};
+        // Нормализуем данные - добавляем transcription_filename, если оно отсутствует
+        if (
+          responseData.transcription_file &&
+          !responseData.transcription_filename
+        ) {
+          responseData.transcription_filename = responseData.transcription_file;
         }
 
-        // Добавляем transcription_filename для совместимости с нашим кодом
-        const enhancedData = {
-          ...transcriptionData,
-          transcription_filename: transcriptionData.transcription_file,
-        };
-
+        // Сохраняем данные о транскрибации
         setTranscribedCalls((prev) => ({
           ...prev,
-          [noteId]: enhancedData,
+          [noteId]: responseData,
         }));
-
-        // Логируем данные для отладки
-        console.log("Сохранено в transcribedCalls:", enhancedData);
-        console.log("Filename:", enhancedData.transcription_filename);
+        console.log("Сохранено в transcribedCalls:", responseData);
       } else {
         console.error("Ошибка при транскрибации:", data.message);
       }

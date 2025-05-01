@@ -3,6 +3,62 @@
 // Базовый URL API (измените на ваш адрес сервера)
 const API_BASE_URL = "https://api.mlab-electronics.ru/api";
 
+// Добавляем функцию для обработки ошибок API, включая автоматическое обновление токенов
+const handleApiError = async (
+  error,
+  clientId,
+  retryFunction,
+  ...retryParams
+) => {
+  console.error("API Error:", error);
+
+  // Проверяем, содержит ли сообщение об ошибке информацию о недействительном токене
+  const isAuthError =
+    (error.message &&
+      (error.message.includes("Unauthorized") ||
+        error.message.includes("unauthorized") ||
+        error.message.includes("авторизац") ||
+        error.message.includes("токен") ||
+        error.message.includes("401"))) ||
+    error.status === 401;
+
+  // Если это ошибка авторизации и передан clientId, пробуем обновить токен
+  if (isAuthError && clientId) {
+    console.log(
+      `Обнаружена ошибка авторизации для клиники ${clientId}, пробуем обновить токен...`
+    );
+
+    try {
+      // Обновляем токен для данной клиники
+      const tokenResponse = await refreshClinicToken(clientId);
+
+      if (tokenResponse.success) {
+        console.log(
+          `Токен для клиники ${clientId} успешно обновлен, повторяем запрос...`
+        );
+
+        // Если функция для повторного вызова передана, вызываем её с теми же параметрами
+        if (typeof retryFunction === "function") {
+          return await retryFunction(...retryParams);
+        }
+      } else {
+        console.error(
+          `Не удалось обновить токен для клиники ${clientId}:`,
+          tokenResponse.message
+        );
+      }
+    } catch (refreshError) {
+      console.error(
+        `Ошибка при обновлении токена для клиники ${clientId}:`,
+        refreshError
+      );
+    }
+  }
+
+  // Если это не ошибка авторизации или не удалось обновить токен, пробрасываем ошибку дальше
+  throw error;
+};
+
 /**
  * Получение сделок по дате
  * @param {string} clientId - ID клиента AmoCRM
@@ -30,8 +86,8 @@ export const getLeadsByDate = async (clientId, date) => {
 
     return data;
   } catch (error) {
-    console.error("Error fetching leads:", error);
-    throw error;
+    // Используем обработчик ошибок с возможностью повторного запроса
+    return handleApiError(error, clientId, getLeadsByDate, clientId, date);
   }
 };
 
@@ -71,8 +127,16 @@ export const getLeadsByDateRange = async (
 
     return data;
   } catch (error) {
-    console.error("Error fetching leads by date range:", error);
-    throw error;
+    // Используем обработчик ошибок с возможностью повторного запроса
+    return handleApiError(
+      error,
+      clientId,
+      getLeadsByDateRange,
+      clientId,
+      dateFrom,
+      dateTo,
+      includeContacts
+    );
   }
 };
 
@@ -159,6 +223,32 @@ export const downloadAndTranscribeCall = async (
   isFirstContact = false
 ) => {
   try {
+    console.log(
+      "Используется старая функция транскрибации, попытка использовать новый API..."
+    );
+
+    // Получаем данные о сделке, чтобы найти ID звонка
+    const callsData = await getLeadsFromCalls(null, null, clientId, 100, 0);
+
+    // Ищем звонок с соответствующим note_id
+    let callId = null;
+    if (callsData && callsData.calls) {
+      const call = callsData.calls.find(
+        (call) =>
+          call.note_id === Number(noteId) && call.lead_id === Number(leadId)
+      );
+
+      if (call) {
+        callId = call._id;
+        console.log(`Найден звонок с ID: ${callId} для note_id: ${noteId}`);
+
+        // Используем новый метод API
+        return await downloadAndTranscribeCallById(callId, 2);
+      }
+    }
+
+    // Если не удалось найти звонок, используем старый метод
+    console.log("Не удалось найти звонок в базе, используем старый API метод");
     const response = await fetch(
       `${API_BASE_URL}/amocrm/contact/call/${noteId}/download-and-transcribe?client_id=${clientId}&num_speakers=2&lead_id=${leadId}&contact_id=${contactId}&is_first_contact=${isFirstContact}`,
       {
@@ -207,16 +297,18 @@ export const downloadTranscription = (filename) => {
 /**
  * Обновление токена клиники
  * @param {string} clinicId - ID клиники
- * @param {string} clientSecret - Секретный ключ клиента
- * @param {string} redirectUrl - URL редиректа
+ * @param {string} clientSecret - Client Secret (опционально)
+ * @param {string} redirectUrl - URL перенаправления (опционально)
  * @returns {Promise} - Ответ от API
  */
 export const refreshClinicToken = async (
   clinicId,
-  clientSecret,
-  redirectUrl
+  clientSecret = null,
+  redirectUrl = null
 ) => {
   try {
+    console.log(`Запрос на обновление токена для клиники ${clinicId}`);
+
     // Создаем объект для тела запроса
     const requestBody = {};
 
@@ -243,12 +335,20 @@ export const refreshClinicToken = async (
     const data = await response.json();
 
     if (!response.ok) {
+      console.error(
+        `Ошибка обновления токена для клиники ${clinicId}:`,
+        data.message
+      );
       throw new Error(data.message || "Произошла ошибка при обновлении токена");
     }
 
+    console.log(`Токен для клиники ${clinicId} успешно обновлен`);
     return data;
   } catch (error) {
-    console.error("Error refreshing token:", error);
+    console.error(
+      `Ошибка при обновлении токена для клиники ${clinicId}:`,
+      error
+    );
     throw error;
   }
 };
@@ -453,8 +553,8 @@ export const syncCallsByDate = async (date, clientId) => {
 
     return data;
   } catch (error) {
-    console.error("Error syncing calls by date:", error);
-    throw error;
+    // Используем обработчик ошибок с возможностью повторного запроса
+    return handleApiError(error, clientId, syncCallsByDate, date, clientId);
   }
 };
 
@@ -633,4 +733,156 @@ export const downloadCallReportByFilename = (filename) => {
  */
 export const downloadCallAudio = (callId) => {
   return `${API_BASE_URL}/calls/download/${callId}`;
+};
+
+/**
+ * Получение сделок через API звонков
+ * @param {string} startDate - Начальная дата в формате ДД.ММ.ГГГГ
+ * @param {string} endDate - Конечная дата в формате ДД.ММ.ГГГГ
+ * @param {string} clientId - ID клиента AmoCRM
+ * @param {number} limit - Максимальное количество записей
+ * @param {number} skip - Количество записей для пропуска (для пагинации)
+ * @returns {Promise} - Ответ от API со списком сделок и звонков
+ */
+export const getLeadsFromCalls = async (
+  startDate,
+  endDate,
+  clientId,
+  limit = 50,
+  skip = 0
+) => {
+  try {
+    // Формируем URL с параметрами запроса
+    const queryParams = new URLSearchParams();
+    if (startDate) queryParams.append("start_date", startDate);
+    if (endDate) queryParams.append("end_date", endDate);
+    if (clientId) queryParams.append("client_id", clientId);
+    if (limit) queryParams.append("limit", limit);
+    if (skip !== undefined) queryParams.append("skip", skip);
+
+    const response = await fetch(
+      `${API_BASE_URL}/calls/list?${queryParams.toString()}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+        },
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Произошла ошибка при получении сделок");
+    }
+
+    return data;
+  } catch (error) {
+    // Используем обработчик ошибок с возможностью повторного запроса
+    return handleApiError(
+      error,
+      clientId,
+      getLeadsFromCalls,
+      startDate,
+      endDate,
+      clientId,
+      limit,
+      skip
+    );
+  }
+};
+
+/**
+ * Получение детальной информации о сделке по её ID
+ * @param {string} clientId - ID клиента AmoCRM
+ * @param {number} leadId - ID сделки
+ * @returns {Promise} - Ответ от API
+ */
+export const getLeadDetails = async (clientId, leadId) => {
+  try {
+    // Сначала попробуем получить информацию из звонков
+    const callsData = await getLeadsFromCalls(null, null, clientId, 100, 0);
+
+    // Ищем сделку в звонках
+    if (callsData && callsData.calls) {
+      const leadCall = callsData.calls.find(
+        (call) => call.lead_id === Number(leadId)
+      );
+      if (leadCall) {
+        return {
+          success: true,
+          data: {
+            id: leadCall.lead_id,
+            name: leadCall.lead_name,
+            contact: {
+              id: leadCall.contact_id,
+              name: leadCall.contact_name,
+              phone: leadCall.phone?.split(",")[0]?.trim() || "",
+            },
+            administrator: leadCall.administrator,
+            source: leadCall.source,
+            created_at: leadCall.created_date,
+            call: {
+              duration: leadCall.duration_formatted,
+              call_link: leadCall.call_link,
+              note_id: leadCall.note_id,
+              direction: leadCall.call_direction,
+              call_id: leadCall._id,
+            },
+          },
+        };
+      }
+    }
+
+    // Если не найдено в звонках, используем старый метод
+    const response = await fetch(`${API_BASE_URL}/amocrm/leads/get`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        client_id: clientId,
+        lead_id: leadId,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Произошла ошибка при получении сделки");
+    }
+
+    return data;
+  } catch (error) {
+    console.error(`Error fetching lead details for lead ID ${leadId}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Скачивание и транскрибация звонка из результатов getLeadDetails
+ * @param {object} leadDetails - Данные сделки, полученные из getLeadDetails
+ * @param {number} numSpeakers - Количество говорящих для распознавания
+ * @returns {Promise} - Ответ от API
+ */
+export const transcribeLeadCall = async (leadDetails, numSpeakers = 2) => {
+  try {
+    if (
+      !leadDetails ||
+      !leadDetails.data ||
+      !leadDetails.data.call ||
+      !leadDetails.data.call.call_id
+    ) {
+      throw new Error("Не удалось найти ID звонка в данных сделки");
+    }
+
+    const callId = leadDetails.data.call.call_id;
+    console.log(`Скачивание и транскрибация звонка с ID: ${callId}`);
+
+    // Используем новый метод API
+    return await downloadAndTranscribeCallById(callId, numSpeakers);
+  } catch (error) {
+    console.error("Error transcribing lead call:", error);
+    throw error;
+  }
 };
