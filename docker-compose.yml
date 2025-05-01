@@ -1,0 +1,48 @@
+ version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: medai-frontend
+    ports:
+      - "3000:80"
+    environment:
+      - NODE_ENV=production
+    networks:
+      - medai-network
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # backend:
+  #   image: medai-backend:latest  # Имя образа вашего бэкенда
+  #   container_name: medai-backend
+  #   ports:
+  #     - "8001:8001"
+  #   environment:
+  #     - MONGODB_URI=mongodb://mongodb:27017/medai  # Настройте подключение к MongoDB
+  #   networks:
+  #     - medai-network
+  #   depends_on:
+  #     - mongodb
+  #   restart: unless-stopped
+
+  # mongodb:
+  #   image: mongo:4.4
+  #   container_name: medai-mongodb
+  #   volumes:
+  #     - mongodb_data:/data/db
+  #   ports:
+  #     - "27017:27017"
+  #   networks:
+  #     - medai-network
+  #   restart: unless-stopped
+
+networks:
+  medai-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:

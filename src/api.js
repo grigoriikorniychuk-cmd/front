@@ -1,7 +1,7 @@
 // api.js - файл для работы с API AmoCRM
 
 // Базовый URL API (измените на ваш адрес сервера)
-const API_BASE_URL = "http://127.0.0.1:8001/api";
+const API_BASE_URL = "https://api.mlab-electronics.ru/api";
 
 /**
  * Получение сделок по дате

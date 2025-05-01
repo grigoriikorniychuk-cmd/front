@@ -28,7 +28,7 @@ export const LeadCard = ({ lead, clientId }) => {
 
       try {
         const response = await fetch(
-          `http://127.0.0.1:8001/api/amocrm/leads/get`,
+          `https://api.mlab-electronics.ru/api/amocrm/leads/get`,
           {
             method: "POST",
             headers: {
@@ -119,7 +119,7 @@ export const LeadCard = ({ lead, clientId }) => {
     } catch (err) {
       console.error("Error loading calls:", err);
       // Проверяем, содержит ли сообщение об ошибке статус 404
-      if (err.message && err.message.includes('404')) {
+      if (err.message && err.message.includes("404")) {
         setError("404 Не удалось загрузить данные :(");
       } else {
         setError("Не удалось загрузить звонки");
@@ -156,7 +156,7 @@ export const LeadCard = ({ lead, clientId }) => {
 
     try {
       // Формируем URL для скачивания файла транскрипции
-      const downloadUrl = `http://127.0.0.1:8001/api/transcriptions/${filename}/download`;
+      const downloadUrl = `https://api.mlab-electronics.ru/api/transcriptions/${filename}/download`;
       console.log("URL для скачивания транскрипции:", downloadUrl);
 
       // Создаем элемент <a> для скачивания, чтобы обойти возможную блокировку всплывающих окон
@@ -188,7 +188,7 @@ export const LeadCard = ({ lead, clientId }) => {
 
     try {
       // Формируем URL для запроса транскрибации
-      const transcribeUrl = `http://127.0.0.1:8001/api/amocrm/contact/call/${noteId}/download-and-transcribe?client_id=${clientId}&num_speakers=2&lead_id=${lead.id}&contact_id=${contact.id}&is_first_contact=false`;
+      const transcribeUrl = `https://api.mlab-electronics.ru/api/amocrm/contact/call/${noteId}/download-and-transcribe?client_id=${clientId}&num_speakers=2&lead_id=${lead.id}&contact_id=${contact.id}&is_first_contact=false`;
 
       console.log("URL для транскрибации:", transcribeUrl);
 
@@ -271,12 +271,14 @@ export const LeadCard = ({ lead, clientId }) => {
 
         <div className="text-gray-300 space-y-3">
           <p className="flex items-center">
-            <span className="text-gray-400 min-w-[120px]">Создана:</span> 
+            <span className="text-gray-400 min-w-[120px]">Создана:</span>
             <span className="text-white">{lead.created_date}</span>
           </p>
           <p className="flex items-center">
             <span className="text-gray-400 min-w-[120px]">Ответственный:</span>
-            <span className="text-white">{loadingDetails ? "Загрузка..." : getResponsibleName()}</span>
+            <span className="text-white">
+              {loadingDetails ? "Загрузка..." : getResponsibleName()}
+            </span>
           </p>
         </div>
 
@@ -312,7 +314,9 @@ export const LeadCard = ({ lead, clientId }) => {
                 <div className="mb-4 bg-gray-700/50 p-3 rounded-lg border border-gray-600">
                   <p className="flex items-center">
                     <span className="text-gray-400 mr-2">Контакт:</span>
-                    <span className="text-white font-medium">{contact.name}</span>
+                    <span className="text-white font-medium">
+                      {contact.name}
+                    </span>
                   </p>
                 </div>
               )}
@@ -339,7 +343,9 @@ export const LeadCard = ({ lead, clientId }) => {
                           <div className="min-w-[200px] max-w-[70%]">
                             <div className="mb-2">
                               <span className="text-white">
-                                <span className="text-gray-400 mr-2">Телефон:</span>
+                                <span className="text-gray-400 mr-2">
+                                  Телефон:
+                                </span>
                                 {cleanPhoneNumber(call.phone)}
                               </span>
                             </div>
