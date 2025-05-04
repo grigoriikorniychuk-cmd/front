@@ -175,12 +175,11 @@ export const getLeadContact = async (clientId, leadId) => {
 };
 
 /**
- * Получение звонков контакта
- * @param {string} clientId - ID клиента AmoCRM
- * @param {number} contactId - ID контакта
- * @returns {Promise} - Ответ от API
+ * Получение звонков контакта - УСТАРЕЛ, использовать getLeadsFromCalls
+ * @deprecated Используйте getLeadsFromCalls
  */
 export const getContactCalls = async (clientId, contactId) => {
+  console.warn("Метод getContactCalls устарел. Используйте getLeadsFromCalls");
   try {
     const response = await fetch(`${API_BASE_URL}/amocrm/contact/calls`, {
       method: "POST",
@@ -280,8 +279,17 @@ export const downloadAndTranscribeCall = async (
  * @param {number} noteId - ID записи звонка
  * @param {number} contactId - ID контакта
  * @returns {string} - URL для скачивания
+ * @deprecated Используйте downloadCallAudio с MongoDB ID
  */
 export const downloadCall = (clientId, noteId, contactId) => {
+  console.warn(
+    "Метод downloadCall устарел. Используйте downloadCallAudio с MongoDB ID"
+  );
+  // Сначала проверим, есть ли MongoDB ID в локальном состоянии
+  // Если нет, используем старый метод
+  console.log("Запрос на скачивание звонка для note_id:", noteId);
+
+  // Ищем звонок с таким note_id в базе данных
   return `${API_BASE_URL}/amocrm/contact/call/${noteId}/download?client_id=${clientId}&contact_id=${contactId}`;
 };
 

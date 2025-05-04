@@ -7,6 +7,7 @@ import {
   downloadAndTranscribeCallById,
   getLeadsFromCalls,
   syncCallsByDate,
+  analyzeCallById,
 } from "../../api";
 
 export const LeadCard = ({ lead, clientId }) => {
@@ -19,6 +20,8 @@ export const LeadCard = ({ lead, clientId }) => {
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [transcribingCallId, setTranscribingCallId] = useState(null);
   const [transcribedCalls, setTranscribedCalls] = useState({});
+  const [analyzingCallId, setAnalyzingCallId] = useState(null);
+  const [analyzedCalls, setAnalyzedCalls] = useState({});
 
   // Получение телефона без лишнего текста
   const cleanPhoneNumber = (phoneText) => {
@@ -101,67 +104,60 @@ export const LeadCard = ({ lead, clientId }) => {
     setShowCalls(true);
 
     try {
-      // Шаг 1: Получаем contact_id из сделки
-      const contactData = await getLeadContact(clientId, lead.id);
+      console.log("Получение звонков из базы данных для сделки ID:", lead.id);
 
-      if (!contactData.success) {
-        throw new Error(contactData.message || "Не удалось получить контакт");
+      // Получаем звонки из базы данных
+      const callsData = await getLeadsFromCalls(null, null, clientId, 200, 0);
+
+      if (!callsData || !callsData.success) {
+        throw new Error(
+          callsData?.message || "Не удалось получить звонки из базы данных"
+        );
       }
 
-      const contactInfo = contactData.data;
-      setContact(contactInfo);
+      // Фильтруем звонки, относящиеся к текущей сделке
+      const leadCalls = callsData.data.calls.filter(
+        (call) =>
+          call.lead_id === Number(lead.id) ||
+          String(call.lead_id) === String(lead.id)
+      );
 
-      // Проверяем, есть ли ID контакта
-      if (!contactInfo || !contactInfo.id) {
-        throw new Error("Не найден контакт для этой сделки");
-      }
+      console.log(
+        `Найдено ${leadCalls.length} звонков для сделки ID: ${lead.id}`
+      );
 
-      // Шаг 2: Получаем звонки контакта
-      const callsData = await getContactCalls(clientId, contactInfo.id);
+      if (leadCalls.length > 0) {
+        // Находим контакт по первому звонку
+        const contactInfo = {
+          id: leadCalls[0].contact_id,
+          name:
+            leadCalls[0].contact_name ||
+            leadCalls[0].client_name ||
+            "Не указан",
+        };
+        setContact(contactInfo);
 
-      if (!callsData.success) {
-        throw new Error(callsData.message || "Не удалось загрузить звонки");
-      }
-
-      // Шаг 3: Для транскрибации нам нужны MongoDB ID звонков
-      // Получаем их из базы данных
-      const dbCallsData = await getLeadsFromCalls(null, null, clientId, 200, 0);
-      let callsWithMongoId = callsData.data.calls || [];
-
-      // Если успешно получили звонки из базы, добавляем MongoDB ID к звонкам
-      if (
-        dbCallsData &&
-        dbCallsData.success &&
-        dbCallsData.data &&
-        dbCallsData.data.calls &&
-        Array.isArray(dbCallsData.data.calls)
-      ) {
-        // Создаем карту MongoDB ID по note_id для быстрого поиска
-        const mongoIdMap = {};
-        dbCallsData.data.calls.forEach((dbCall) => {
-          if (dbCall.note_id && dbCall._id) {
-            mongoIdMap[dbCall.note_id] = dbCall._id;
-          }
-        });
-
-        // Добавляем MongoDB ID к звонкам
-        callsWithMongoId = callsWithMongoId.map((call) => ({
-          ...call,
-          _id: mongoIdMap[call.id],
+        // Преобразуем формат звонков для отображения
+        const formattedCalls = leadCalls.map((call) => ({
+          id: call.note_id,
+          created_at: call.created_at,
+          created_date: call.created_date,
+          direction: call.call_direction,
+          phone: call.phone || "Не указан",
+          _id: call._id, // Добавляем MongoDB ID для использования в API
         }));
 
-        console.log("Звонки с добавленными MongoDB ID:", callsWithMongoId);
+        setCalls(formattedCalls);
+      } else {
+        setCalls([]);
+        setContact({
+          id: 0,
+          name: "Не найдено звонков для этой сделки",
+        });
       }
-
-      setCalls(callsWithMongoId);
     } catch (err) {
       console.error("Error loading calls:", err);
-      // Проверяем, содержит ли сообщение об ошибке статус 404
-      if (err.message && err.message.includes("404")) {
-        setError("404 Не удалось загрузить данные :(");
-      } else {
-        setError("Не удалось загрузить звонки");
-      }
+      setError(err.message || "Не удалось загрузить звонки");
     } finally {
       setLoading(false);
     }
@@ -169,16 +165,24 @@ export const LeadCard = ({ lead, clientId }) => {
 
   // Функция для скачивания звонка
   const handleDownloadCall = (noteId) => {
-    if (!contact || !contact.id) {
-      console.error("ID контакта не найден");
+    // Находим звонок в локальном состоянии
+    const currentCall = calls.find((call) => call.id === noteId);
+
+    if (!currentCall) {
+      console.error(
+        `Звонок с note_id ${noteId} не найден в локальном состоянии`
+      );
       return;
     }
 
-    // Формируем URL для скачивания с добавлением contact_id
-    const downloadUrl = downloadCall(clientId, noteId, contact.id);
-
-    // Открываем URL в новом окне/вкладке
-    window.open(downloadUrl, "_blank");
+    // Используем MongoDB ID для скачивания через новый API
+    if (currentCall._id) {
+      const downloadUrl = `https://api.mlab-electronics.ru/api/calls/download/${currentCall._id}`;
+      console.log("Скачивание звонка:", downloadUrl);
+      window.open(downloadUrl, "_blank");
+    } else {
+      console.error("MongoDB ID звонка не найден, невозможно скачать");
+    }
   };
 
   // Функция для скачивания транскрипции
@@ -216,8 +220,6 @@ export const LeadCard = ({ lead, clientId }) => {
 
     try {
       console.log("=== Начало транскрибации звонка ===");
-      console.log("noteId:", noteId, "тип:", typeof noteId);
-      console.log("clientId:", clientId);
 
       // Находим звонок в нашем локальном состоянии по note_id
       const currentCall = calls.find((call) => call.id === noteId);
@@ -231,158 +233,17 @@ export const LeadCard = ({ lead, clientId }) => {
 
       console.log("Транскрибация звонка:", currentCall);
 
-      // Проверяем, есть ли у звонка MongoDB ID
-      let mongoId = null;
-
-      // Если у звонка уже есть MongoDB ID, используем его
-      if (currentCall._id) {
-        console.log(
-          "Используем MongoDB ID из локального состояния:",
-          currentCall._id
+      // Проверяем наличие MongoDB ID
+      if (!currentCall._id) {
+        console.error(
+          "MongoDB ID звонка не найден, невозможно транскрибировать"
         );
-        mongoId = currentCall._id;
-      } else {
-        // Иначе получаем ID из базы данных
-        console.log(
-          "MongoDB ID не найден в локальном состоянии, ищем в базе данных"
-        );
-
-        // Перед запросом синхронизируем звонки для актуализации базы
-        try {
-          // Получаем дату из созданной сделки или текущую дату
-          let syncDate = "";
-          if (lead && lead.created_date) {
-            const dateMatch = lead.created_date.match(/(\d{2}\.\d{2}\.\d{4})/);
-            if (dateMatch && dateMatch[1]) {
-              syncDate = dateMatch[1];
-            }
-          }
-
-          if (!syncDate) {
-            const today = new Date();
-            syncDate = `${String(today.getDate()).padStart(2, "0")}.${String(
-              today.getMonth() + 1
-            ).padStart(2, "0")}.${today.getFullYear()}`;
-          }
-
-          console.log(`Синхронизация звонков за ${syncDate}...`);
-          const syncResult = await syncCallsByDate(syncDate, clientId);
-          console.log("Результат синхронизации:", syncResult);
-
-          // Задержка для завершения синхронизации
-          await new Promise((resolve) => setTimeout(resolve, 2000));
-        } catch (syncError) {
-          console.error("Ошибка при синхронизации звонков:", syncError);
-        }
-
-        const callsData = await getLeadsFromCalls(null, null, clientId, 200, 0);
-
-        // Выводим структуру ответа для отладки
-        console.log(
-          "Структура ответа от API:",
-          Object.keys(callsData),
-          callsData.success ? "success: true" : "success: false"
-        );
-
-        // Проверяем структуру ответа API - данные находятся в callsData.data.calls
-        if (
-          !callsData ||
-          !callsData.success ||
-          !callsData.data ||
-          !callsData.data.calls ||
-          !Array.isArray(callsData.data.calls)
-        ) {
-          console.error(
-            "Ошибка: не удалось получить звонки из базы данных или неверная структура ответа",
-            callsData
-          );
-          return;
-        }
-
-        // Выводим первые несколько звонков для отладки
-        console.log(
-          "Звонки из базы (первые 5):",
-          callsData.data.calls.slice(0, 5)
-        );
-
-        // Находим звонок в базе данных с совпадающим note_id
-        const dbCall = callsData.data.calls.find(
-          (call) =>
-            String(call.note_id) === String(noteId) ||
-            call.note_id === Number(noteId)
-        );
-
-        if (!dbCall || !dbCall._id) {
-          // Запасной метод: если в базе звонок не найден, используем старый API метод для непосредственной транскрибации
-          console.log(
-            "Не найден звонок в базе данных, используем прямую транскрибацию через контакт"
-          );
-
-          if (!contact || !contact.id) {
-            console.error("ID контакта не найден для прямой транскрибации");
-            return;
-          }
-
-          try {
-            console.log("Прямая транскрибация звонка через API контакта");
-            const directData = await fetch(
-              `https://api.mlab-electronics.ru/api/amocrm/contact/call/${noteId}/download-and-transcribe?client_id=${clientId}&num_speakers=2&lead_id=${lead.id}&contact_id=${contact.id}`,
-              {
-                method: "POST",
-                headers: {
-                  accept: "application/json",
-                },
-              }
-            );
-
-            const directResponse = await directData.json();
-            console.log("Ответ прямой транскрибации:", directResponse);
-
-            if (directResponse.success) {
-              // Нормализуем данные для прямой транскрибации
-              const directResponseData = directResponse.data || {};
-              if (
-                directResponseData.transcription_file &&
-                !directResponseData.transcription_filename
-              ) {
-                directResponseData.transcription_filename =
-                  directResponseData.transcription_file;
-              }
-
-              setTranscribedCalls((prev) => ({
-                ...prev,
-                [noteId]: directResponseData,
-              }));
-              console.log("Сохранено в transcribedCalls:", directResponseData);
-            } else {
-              console.error(
-                "Ошибка при прямой транскрибации:",
-                directResponse.message
-              );
-            }
-
-            return;
-          } catch (directError) {
-            console.error(
-              "Ошибка при прямой транскрибации звонка:",
-              directError
-            );
-            return;
-          }
-        }
-
-        console.log("Найден звонок в базе данных:", dbCall);
-        mongoId = dbCall._id;
-      }
-
-      if (!mongoId) {
-        console.error("Не удалось получить MongoDB ID для звонка");
         return;
       }
 
-      // Выполняем прямой запрос к API с MongoDB ID звонка
+      // Выполняем запрос к API с MongoDB ID звонка
       const response = await fetch(
-        `https://api.mlab-electronics.ru/api/calls/download-and-transcribe/${mongoId}?num_speakers=2`,
+        `https://api.mlab-electronics.ru/api/calls/download-and-transcribe/${currentCall._id}?num_speakers=2`,
         {
           method: "POST",
           headers: {
@@ -395,9 +256,8 @@ export const LeadCard = ({ lead, clientId }) => {
       console.log("Ответ API транскрибации:", data);
 
       if (data.success) {
-        // Проверяем, есть ли transcription_filename в ответе, если нет - используем transcription_file
+        // Нормализуем имя файла транскрипции
         const responseData = data.data || {};
-        // Нормализуем данные - добавляем transcription_filename, если оно отсутствует
         if (
           responseData.transcription_file &&
           !responseData.transcription_filename
@@ -419,6 +279,55 @@ export const LeadCard = ({ lead, clientId }) => {
     } finally {
       // Снимаем статус транскрибации
       setTranscribingCallId(null);
+    }
+  };
+
+  // Функция для AI анализа звонка
+  const handleAnalyzeCall = async (noteId) => {
+    // Устанавливаем статус анализа
+    setAnalyzingCallId(noteId);
+
+    try {
+      console.log("=== Начало AI анализа звонка ===");
+
+      // Находим звонок в локальном состоянии по note_id
+      const currentCall = calls.find((call) => call.id === noteId);
+
+      if (!currentCall) {
+        console.error(
+          `Звонок с note_id ${noteId} не найден в локальном состоянии`
+        );
+        return;
+      }
+
+      console.log("AI анализ звонка:", currentCall);
+
+      // Проверяем наличие MongoDB ID
+      if (!currentCall._id) {
+        console.error("MongoDB ID звонка не найден, невозможно анализировать");
+        return;
+      }
+
+      // Выполняем запрос к API с MongoDB ID звонка
+      const data = await analyzeCallById(currentCall._id);
+
+      console.log("Ответ API анализа звонка:", data);
+
+      if (data.success) {
+        // Сохраняем результаты анализа
+        setAnalyzedCalls((prev) => ({
+          ...prev,
+          [noteId]: data.data || {},
+        }));
+        console.log("Сохранено в analyzedCalls:", data.data);
+      } else {
+        console.error("Ошибка при анализе звонка:", data.message);
+      }
+    } catch (err) {
+      console.error("Ошибка при AI анализе звонка:", err);
+    } finally {
+      // Снимаем статус анализа
+      setAnalyzingCallId(null);
     }
   };
 
@@ -511,6 +420,8 @@ export const LeadCard = ({ lead, clientId }) => {
                     // Проверяем, был ли звонок транскрибирован
                     const isTranscribed = transcribedCalls[call.id];
                     const isTranscribing = transcribingCallId === call.id;
+                    const isAnalyzed = analyzedCalls[call.id];
+                    const isAnalyzing = analyzingCallId === call.id;
 
                     return (
                       <li
@@ -619,6 +530,50 @@ export const LeadCard = ({ lead, clientId }) => {
                                   />
                                 </svg>
                               </button>
+
+                              {/* Кнопка AI анализа звонка - появляется только после транскрибации и если анализ не выполнен */}
+                              {!isAnalyzed && !isAnalyzing && (
+                                <button
+                                  onClick={() => handleAnalyzeCall(call.id)}
+                                  className="p-1.5 bg-gradient-to-r from-green-500 to-teal-500 rounded-md text-white hover:opacity-90 transition-opacity"
+                                  title="AI анализ звонка"
+                                >
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    className="h-4 w-4"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
+                                    />
+                                  </svg>
+                                </button>
+                              )}
+
+                              {/* Индикатор процесса анализа */}
+                              {isAnalyzing && (
+                                <div className="p-1.5 bg-gradient-to-r from-green-500 to-teal-500 rounded-md text-white animate-pulse">
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    className="h-4 w-4 animate-spin"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                                    />
+                                  </svg>
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
@@ -638,6 +593,103 @@ export const LeadCard = ({ lead, clientId }) => {
                               </p>
                             </div>
                           )}
+
+                        {/* Отображение результатов AI анализа */}
+                        {isAnalyzed && (
+                          <div className="mt-2 p-2 bg-gray-800 rounded text-gray-300 border border-green-900">
+                            <p className="text-xs font-medium mb-1 text-green-400">
+                              Результаты AI анализа:
+                            </p>
+                            {isAnalyzed.overall_score !== undefined && (
+                              <div className="mb-2">
+                                <p className="text-xs font-medium text-gray-400">
+                                  Общая оценка:
+                                </p>
+                                <div className="relative mt-1 mb-4">
+                                  <div className="flex justify-between text-xs text-gray-500 mb-1">
+                                    <span>0</span>
+                                    <span>10</span>
+                                  </div>
+                                  <div className="w-full bg-gray-700 rounded-full h-4 relative">
+                                    <div
+                                      className="bg-gradient-to-r from-red-500 to-green-500 h-4 rounded-full flex items-center justify-center"
+                                      style={{
+                                        width: `${Math.min(
+                                          100,
+                                          Math.max(
+                                            0,
+                                            isAnalyzed.overall_score * 10
+                                          )
+                                        )}%`,
+                                      }}
+                                    >
+                                      {isAnalyzed.overall_score > 1 && (
+                                        <span className="text-xs font-medium text-white relative z-10">
+                                          {isAnalyzed.overall_score.toFixed(1)}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {isAnalyzed.overall_score <= 1 && (
+                                      <span className="text-xs font-medium text-white absolute left-2 top-1/2 transform -translate-y-1/2 z-10">
+                                        {isAnalyzed.overall_score.toFixed(1)}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                            {isAnalyzed.summary && (
+                              <div className="mb-2">
+                                <p className="text-xs font-medium text-gray-400">
+                                  Краткое содержание:
+                                </p>
+                                <p className="text-xs">{isAnalyzed.summary}</p>
+                              </div>
+                            )}
+                            {isAnalyzed.key_phrases &&
+                              isAnalyzed.key_phrases.length > 0 && (
+                                <div className="mb-2">
+                                  <p className="text-xs font-medium text-gray-400">
+                                    Ключевые фразы:
+                                  </p>
+                                  <div className="flex flex-wrap gap-1 mt-1">
+                                    {isAnalyzed.key_phrases.map(
+                                      (phrase, idx) => (
+                                        <span
+                                          key={idx}
+                                          className="px-1.5 py-0.5 bg-green-900/50 rounded-full text-xs"
+                                        >
+                                          {phrase}
+                                        </span>
+                                      )
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            {isAnalyzed.sentiment && (
+                              <div>
+                                <p className="text-xs font-medium text-gray-400">
+                                  Тональность разговора:
+                                </p>
+                                <span
+                                  className={`text-xs ${
+                                    isAnalyzed.sentiment > 0
+                                      ? "text-green-400"
+                                      : isAnalyzed.sentiment < 0
+                                      ? "text-red-400"
+                                      : "text-gray-400"
+                                  }`}
+                                >
+                                  {isAnalyzed.sentiment > 0.3
+                                    ? "Позитивная"
+                                    : isAnalyzed.sentiment < -0.3
+                                    ? "Негативная"
+                                    : "Нейтральная"}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </li>
                     );
                   })}

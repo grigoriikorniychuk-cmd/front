@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { getLeadsByDate } from "../../api";
+import { syncCallsByDate, getLeadsFromCalls } from "../../api";
 import { SearchForm } from "../../features/search-form/SearchForm";
 import { LeadCard } from "../../entities/lead/LeadCard";
 
@@ -18,19 +18,68 @@ export const SearchPage = () => {
     setClientId(clientId);
 
     try {
-      // Используем функцию из API
-      const data = await getLeadsByDate(clientId, date);
+      // Шаг 1: Синхронизируем звонки с AmoCRM
+      console.log(`Синхронизация звонков за ${date}...`);
+      const syncResult = await syncCallsByDate(date, clientId);
+      console.log("Результат синхронизации:", syncResult);
 
-      if (!data.success) {
+      // Шаг 2: Получаем сделки из базы звонков
+      // Преобразуем дату для совместимости с форматом API (ДД.ММ.ГГГГ -> ГГГГ-ММ-ДД)
+      const dateParts = date.split(".");
+      if (dateParts.length !== 3) {
+        throw new Error("Неверный формат даты. Используйте формат ДД.ММ.ГГГГ");
+      }
+
+      const apiDateFormat = `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`;
+      console.log(`Получение сделок за ${apiDateFormat} из базы звонков...`);
+
+      const callsData = await getLeadsFromCalls(
+        apiDateFormat, // начальная дата
+        apiDateFormat, // конечная дата
+        clientId,
+        200, // лимит
+        0 // отступ
+      );
+
+      if (!callsData || !callsData.success) {
         throw new Error(
-          data.message || "Произошла ошибка при получении данных"
+          callsData?.message || "Произошла ошибка при получении сделок"
         );
       }
 
+      console.log(`Получено звонков: ${callsData.data.calls.length}`);
+
+      // Шаг 3: Преобразуем звонки в сделки, группируя по lead_id
+      const leadsMap = {};
+
+      callsData.data.calls.forEach((call) => {
+        if (!call.lead_id) return; // пропускаем звонки без привязки к сделке
+
+        // Если сделки еще нет в карте, создаем её
+        if (!leadsMap[call.lead_id]) {
+          leadsMap[call.lead_id] = {
+            id: call.lead_id,
+            name: call.lead_name || `Сделка #${call.lead_id}`,
+            created_date: call.created_date || "Неизвестно",
+            calls_count: 0,
+            has_calls: true,
+          };
+        }
+
+        // Увеличиваем счетчик звонков
+        leadsMap[call.lead_id].calls_count =
+          (leadsMap[call.lead_id].calls_count || 0) + 1;
+      });
+
+      // Преобразуем карту сделок в массив
+      const uniqueLeads = Object.values(leadsMap);
+      console.log(`Найдено уникальных сделок: ${uniqueLeads.length}`);
+
       // Сохраняем результаты
-      setLeads(data.data.leads || []);
+      setLeads(uniqueLeads);
       setSearchDate(date);
     } catch (err) {
+      console.error("Ошибка при поиске сделок:", err);
       setApiError(err.message);
       setLeads([]);
     } finally {
@@ -42,7 +91,8 @@ export const SearchPage = () => {
     <div className="py-6">
       <div className="text-center mb-12">
         <h1 className="text-5xl font-bold mb-4">
-          Это <span className="gradient-text">AI Платформа</span><br/>
+          Это <span className="gradient-text">AI Платформа</span>
+          <br />
           Для <span className="gradient-text">Мед Клиник</span>
         </h1>
         <p className="text-gray-400 text-xl mb-8">
