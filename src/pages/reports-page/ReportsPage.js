@@ -1,6 +1,10 @@
 import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { generateCallReportNew, downloadCallReportByFilename } from "../../api";
+import {
+  generateCallReportNew,
+  downloadCallReportByFilename,
+  downloadExcelReport,
+} from "../../api";
 import "./ReportsPage.css";
 
 export const ReportsPage = () => {
@@ -258,7 +262,36 @@ export const ReportsPage = () => {
                   clipRule="evenodd"
                 ></path>
               </svg>
-              Скачать отчёт
+              Скачать PDF
+            </button>
+
+            <button
+              onClick={() => {
+                const excelUrl = downloadExcelReport(
+                  reportResult.startDate,
+                  reportResult.endDate,
+                  reportResult.clinicId !== "Все клиники"
+                    ? reportResult.clinicId
+                    : ""
+                );
+                console.log("URL для скачивания Excel:", excelUrl);
+                window.open(excelUrl, "_blank");
+              }}
+              className="bg-gradient-to-r from-green-500 to-green-700 hover:from-green-600 hover:to-green-800 text-white px-4 py-2 rounded-md flex items-center"
+            >
+              <svg
+                className="h-5 w-5 mr-2"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm2 10a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1zm4-4a1 1 0 00-1-1H9a1 1 0 000 2h2a1 1 0 001-1z"
+                  clipRule="evenodd"
+                ></path>
+              </svg>
+              Скачать Excel
             </button>
           </div>
         </div>

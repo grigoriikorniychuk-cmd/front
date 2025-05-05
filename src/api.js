@@ -735,6 +735,22 @@ export const downloadCallReportByFilename = (filename) => {
 };
 
 /**
+ * Скачивание отчёта в формате Excel
+ * @param {string} startDate - Начальная дата в формате ДД.ММ.ГГГГ
+ * @param {string} endDate - Конечная дата в формате ДД.ММ.ГГГГ
+ * @param {string} clinicId - ID клиники
+ * @returns {string} - URL для скачивания Excel-файла
+ */
+export const downloadExcelReport = (startDate, endDate, clinicId) => {
+  const queryParams = new URLSearchParams();
+  if (startDate) queryParams.append("start_date", startDate);
+  if (endDate) queryParams.append("end_date", endDate);
+  if (clinicId) queryParams.append("clinic_id", clinicId);
+
+  return `${API_BASE_URL}/reports/generate-excel?${queryParams.toString()}`;
+};
+
+/**
  * Скачивание аудиофайла звонка
  * @param {string} callId - ID звонка
  * @returns {string} - URL для скачивания аудиофайла
