@@ -3,6 +3,62 @@
 // Базовый URL API (измените на ваш адрес сервера)
 const API_BASE_URL = "https://api.mlab-electronics.ru/api";
 
+// Максимальное количество повторных попыток при сбое сети
+const MAX_RETRY_ATTEMPTS = 3;
+// Задержка между повторными попытками (в мс)
+const RETRY_DELAY = 2000;
+// Стандартный таймаут для длительных операций (10 минут)
+const DEFAULT_TIMEOUT = 600000;
+
+// Функция задержки
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Функция для повторных попыток выполнения запроса при сбоях сети
+const fetchWithRetry = async (
+  url,
+  options,
+  maxRetries = MAX_RETRY_ATTEMPTS,
+  delay = RETRY_DELAY
+) => {
+  let lastError;
+
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      if (attempt > 0) {
+        console.log(
+          `Повторная попытка запроса (${attempt}/${maxRetries - 1})...`
+        );
+      }
+
+      return await fetch(url, options);
+    } catch (error) {
+      console.warn(
+        `Запрос не удался (попытка ${attempt + 1}/${maxRetries}):`,
+        error.message
+      );
+      lastError = error;
+
+      // Повторяем только при сетевых ошибках, не при ошибках сервера
+      if (
+        !error.message.includes("Failed to fetch") &&
+        !error.message.includes("NetworkError") &&
+        !error.message.includes("network error")
+      ) {
+        throw error;
+      }
+
+      if (attempt < maxRetries - 1) {
+        console.log(
+          `Ожидание перед следующей попыткой: ${delay / 1000} сек...`
+        );
+        await sleep(delay);
+      }
+    }
+  }
+
+  throw lastError;
+};
+
 // Добавляем функцию для обработки ошибок API, включая автоматическое обновление токенов
 const handleApiError = async (
   error,
@@ -57,6 +113,35 @@ const handleApiError = async (
 
   // Если это не ошибка авторизации или не удалось обновить токен, пробрасываем ошибку дальше
   throw error;
+};
+
+/**
+ * Создание fetch с таймаутом
+ * @param {string} url - URL для запроса
+ * @param {object} options - Опции запроса
+ * @param {number} timeout - Время ожидания в миллисекундах
+ * @returns {Promise} - Промис с результатом запроса
+ */
+const fetchWithTimeout = async (url, options, timeout = 600000) => {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeout);
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+    clearTimeout(id);
+    return response;
+  } catch (error) {
+    clearTimeout(id);
+    if (error.name === "AbortError") {
+      throw new Error(
+        "Запрос превысил лимит времени ожидания. Пожалуйста, попробуйте снова или уменьшите объем запрашиваемых данных."
+      );
+    }
+    throw error;
+  }
 };
 
 /**
@@ -529,25 +614,36 @@ export const isValidDateFormat = (date) => {
 };
 
 /**
- * Синхронизация звонков по дате
+ * Синхронизация звонков по дате с использованием параллельной обработки на сервере
  * @param {string} date - Дата в формате ДД.ММ.ГГГГ
  * @param {string} clientId - ID клиента AmoCRM
+ * @param {number} concurrency - Количество параллельных задач (по умолчанию 5)
  * @returns {Promise} - Ответ от API
  */
-export const syncCallsByDate = async (date, clientId) => {
+export const syncCallsByDateParallel = async (
+  date,
+  clientId,
+  concurrency = 5
+) => {
   try {
     // Формируем URL с параметрами запроса
     const queryParams = new URLSearchParams();
     if (date) queryParams.append("date", date);
     if (clientId) queryParams.append("client_id", clientId);
+    queryParams.append("concurrency", concurrency);
 
-    const response = await fetch(
-      `${API_BASE_URL}/calls/sync-by-date?${queryParams.toString()}`,
+    console.log(
+      `Начало параллельной синхронизации звонков (concurrency=${concurrency})...`
+    );
+
+    const response = await fetchWithRetry(
+      `${API_BASE_URL}/calls-parallel-bulk/sync-by-date?${queryParams.toString()}`,
       {
         method: "POST",
         headers: {
           Accept: "application/json",
         },
+        body: "",
       }
     );
 
@@ -562,8 +658,34 @@ export const syncCallsByDate = async (date, clientId) => {
     return data;
   } catch (error) {
     // Используем обработчик ошибок с возможностью повторного запроса
-    return handleApiError(error, clientId, syncCallsByDate, date, clientId);
+    return handleApiError(
+      error,
+      clientId,
+      syncCallsByDateParallel,
+      date,
+      clientId,
+      concurrency
+    );
   }
+};
+
+/**
+ * Синхронизация звонков по дате
+ * @param {string} date - Дата в формате ДД.ММ.ГГГГ
+ * @param {string} clientId - ID клиента AmoCRM
+ * @param {number} timeout - Время ожидания в миллисекундах (10 минут по умолчанию)
+ * @returns {Promise} - Ответ от API
+ */
+export const syncCallsByDate = async (
+  date,
+  clientId,
+  timeout = DEFAULT_TIMEOUT
+) => {
+  // Используем новый метод с параллельной обработкой вместо старого
+  console.log(
+    `Синхронизация звонков с использованием параллельного процессинга...`
+  );
+  return syncCallsByDateParallel(date, clientId, 5);
 };
 
 /**
@@ -766,6 +888,7 @@ export const downloadCallAudio = (callId) => {
  * @param {string} clientId - ID клиента AmoCRM
  * @param {number} limit - Максимальное количество записей
  * @param {number} skip - Количество записей для пропуска (для пагинации)
+ * @param {number} timeout - Время ожидания в миллисекундах (10 минут по умолчанию)
  * @returns {Promise} - Ответ от API со списком сделок и звонков
  */
 export const getLeadsFromCalls = async (
@@ -773,7 +896,8 @@ export const getLeadsFromCalls = async (
   endDate,
   clientId,
   limit = 50,
-  skip = 0
+  skip = 0,
+  timeout = DEFAULT_TIMEOUT
 ) => {
   try {
     // Формируем URL с параметрами запроса
@@ -784,7 +908,11 @@ export const getLeadsFromCalls = async (
     if (limit) queryParams.append("limit", limit);
     if (skip !== undefined) queryParams.append("skip", skip);
 
-    const response = await fetch(
+    console.log(
+      `Получение звонков из базы (таймаут: ${timeout / 1000} сек)...`
+    );
+
+    const response = await fetchWithRetry(
       `${API_BASE_URL}/calls/list?${queryParams.toString()}`,
       {
         method: "GET",
@@ -811,7 +939,8 @@ export const getLeadsFromCalls = async (
       endDate,
       clientId,
       limit,
-      skip
+      skip,
+      timeout
     );
   }
 };

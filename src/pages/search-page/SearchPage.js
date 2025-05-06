@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { syncCallsByDate, getLeadsFromCalls } from "../../api";
+import { syncCallsByDateParallel, getLeadsFromCalls } from "../../api";
 import { SearchForm } from "../../features/search-form/SearchForm";
 import { LeadCard } from "../../entities/lead/LeadCard";
 
@@ -18,9 +18,11 @@ export const SearchPage = () => {
     setClientId(clientId);
 
     try {
-      // Шаг 1: Синхронизируем звонки с AmoCRM
+      // Шаг 1: Синхронизируем звонки с AmoCRM - используем параллельную обработку для ускорения
       console.log(`Синхронизация звонков за ${date}...`);
-      const syncResult = await syncCallsByDate(date, clientId);
+
+      // Используем 5 параллельных потоков для синхронизации
+      const syncResult = await syncCallsByDateParallel(date, clientId, 5);
       console.log("Результат синхронизации:", syncResult);
 
       // Шаг 2: Получаем сделки из базы звонков
@@ -33,12 +35,14 @@ export const SearchPage = () => {
       const apiDateFormat = `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`;
       console.log(`Получение сделок за ${apiDateFormat} из базы звонков...`);
 
+      const leadsTimeout = 600000; // 10 минут таймаут
       const callsData = await getLeadsFromCalls(
         apiDateFormat, // начальная дата
         apiDateFormat, // конечная дата
         clientId,
-        200, // лимит
-        0 // отступ
+        500, // увеличиваем лимит для больших объемов
+        0, // отступ
+        leadsTimeout
       );
 
       if (!callsData || !callsData.success) {
@@ -80,7 +84,7 @@ export const SearchPage = () => {
       setSearchDate(date);
     } catch (err) {
       console.error("Ошибка при поиске сделок:", err);
-      setApiError(err.message);
+      setApiError(err.message || "Произошла неизвестная ошибка");
       setLeads([]);
     } finally {
       setLoading(false);
@@ -111,6 +115,10 @@ export const SearchPage = () => {
         <div className="mb-6 bg-red-900 text-white p-4 rounded-md">
           <p className="font-bold">Ошибка API:</p>
           <p>{apiError}</p>
+          <p className="text-sm mt-2 text-red-200">
+            Если ошибка связана с таймаутом, попробуйте выбрать более короткий
+            период или повторите запрос позже.
+          </p>
         </div>
       )}
 
@@ -144,6 +152,10 @@ export const SearchPage = () => {
           <div className="flex flex-col items-center justify-center py-10">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mb-4"></div>
             <p className="text-gray-400">Загрузка данных...</p>
+            <p className="text-gray-500 text-xs mt-2">
+              Выполняется параллельная обработка большого количества данных.
+              Пожалуйста, подождите.
+            </p>
           </div>
         )}
       </div>
