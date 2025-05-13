@@ -22,6 +22,68 @@ export const LeadCard = ({ lead, clientId }) => {
   const [transcribedCalls, setTranscribedCalls] = useState({});
   const [analyzingCallId, setAnalyzingCallId] = useState(null);
   const [analyzedCalls, setAnalyzedCalls] = useState({});
+  
+  // Функция для AI анализа звонка
+  const handleAnalyzeCall = async (noteId) => {
+    // Устанавливаем статус анализа
+    setAnalyzingCallId(noteId);
+
+    try {
+      console.log("=== Начало AI анализа звонка ===");
+
+      // Находим звонок в локальном состоянии по note_id
+      const currentCall = calls.find((call) => call.id === noteId);
+
+      if (!currentCall) {
+        console.error(
+          `Звонок с note_id ${noteId} не найден в локальном состоянии`
+        );
+        return;
+      }
+
+      console.log("AI анализ звонка:", currentCall);
+
+      // Проверяем наличие MongoDB ID
+      if (!currentCall._id) {
+        console.error("MongoDB ID звонка не найден, невозможно анализировать");
+        return;
+      }
+
+      // Выполняем запрос к API с MongoDB ID звонка
+      const data = await analyzeCallById(currentCall._id);
+
+      console.log("Ответ API анализа звонка:", data);
+
+      if (data.success) {
+        // Извлекаем overall_score из объекта metrics и добавляем в верхний уровень для совместимости
+        const analysisResult = {
+          ...data,
+          overall_score: data.metrics?.overall_score || 0,
+          tone: data.metrics?.tone || "neutral",
+          customer_satisfaction: data.metrics?.customer_satisfaction || "medium",
+          // Добавляем рекомендации в качестве key_phrases для совместимости
+          key_phrases: data.recommendations || [],
+          // Симулируем ранее используемые поля
+          sentiment: data.metrics?.emotional_tone / 10 || 0,
+          summary: `Оценка: ${data.metrics?.overall_score?.toFixed(2) || "Не указана"}. Тип звонка: ${data.metrics?.call_type_classification || "Не определен"}`
+        };
+
+        // Сохраняем результаты анализа
+        setAnalyzedCalls((prev) => ({
+          ...prev,
+          [noteId]: analysisResult,
+        }));
+        console.log("Сохранено в analyzedCalls:", analysisResult);
+      } else {
+        console.error("Ошибка при анализе звонка:", data.message);
+      }
+    } catch (err) {
+      console.error("Ошибка при AI анализе звонка:", err);
+    } finally {
+      // Снимаем статус анализа
+      setAnalyzingCallId(null);
+    }
+  };
 
   // Получение телефона без лишнего текста
   const cleanPhoneNumber = (phoneText) => {
@@ -283,53 +345,6 @@ export const LeadCard = ({ lead, clientId }) => {
   };
 
   // Функция для AI анализа звонка
-  const handleAnalyzeCall = async (noteId) => {
-    // Устанавливаем статус анализа
-    setAnalyzingCallId(noteId);
-
-    try {
-      console.log("=== Начало AI анализа звонка ===");
-
-      // Находим звонок в локальном состоянии по note_id
-      const currentCall = calls.find((call) => call.id === noteId);
-
-      if (!currentCall) {
-        console.error(
-          `Звонок с note_id ${noteId} не найден в локальном состоянии`
-        );
-        return;
-      }
-
-      console.log("AI анализ звонка:", currentCall);
-
-      // Проверяем наличие MongoDB ID
-      if (!currentCall._id) {
-        console.error("MongoDB ID звонка не найден, невозможно анализировать");
-        return;
-      }
-
-      // Выполняем запрос к API с MongoDB ID звонка
-      const data = await analyzeCallById(currentCall._id);
-
-      console.log("Ответ API анализа звонка:", data);
-
-      if (data.success) {
-        // Сохраняем результаты анализа
-        setAnalyzedCalls((prev) => ({
-          ...prev,
-          [noteId]: data.data || {},
-        }));
-        console.log("Сохранено в analyzedCalls:", data.data);
-      } else {
-        console.error("Ошибка при анализе звонка:", data.message);
-      }
-    } catch (err) {
-      console.error("Ошибка при AI анализе звонка:", err);
-    } finally {
-      // Снимаем статус анализа
-      setAnalyzingCallId(null);
-    }
-  };
 
   // Форматируем дату звонка
   const formatCallDate = (timestamp) => {
@@ -638,56 +653,7 @@ export const LeadCard = ({ lead, clientId }) => {
                                 </div>
                               </div>
                             )}
-                            {isAnalyzed.summary && (
-                              <div className="mb-2">
-                                <p className="text-xs font-medium text-gray-400">
-                                  Краткое содержание:
-                                </p>
-                                <p className="text-xs">{isAnalyzed.summary}</p>
-                              </div>
-                            )}
-                            {isAnalyzed.key_phrases &&
-                              isAnalyzed.key_phrases.length > 0 && (
-                                <div className="mb-2">
-                                  <p className="text-xs font-medium text-gray-400">
-                                    Ключевые фразы:
-                                  </p>
-                                  <div className="flex flex-wrap gap-1 mt-1">
-                                    {isAnalyzed.key_phrases.map(
-                                      (phrase, idx) => (
-                                        <span
-                                          key={idx}
-                                          className="px-1.5 py-0.5 bg-green-900/50 rounded-full text-xs"
-                                        >
-                                          {phrase}
-                                        </span>
-                                      )
-                                    )}
-                                  </div>
-                                </div>
-                              )}
-                            {isAnalyzed.sentiment && (
-                              <div>
-                                <p className="text-xs font-medium text-gray-400">
-                                  Тональность разговора:
-                                </p>
-                                <span
-                                  className={`text-xs ${
-                                    isAnalyzed.sentiment > 0
-                                      ? "text-green-400"
-                                      : isAnalyzed.sentiment < 0
-                                      ? "text-red-400"
-                                      : "text-gray-400"
-                                  }`}
-                                >
-                                  {isAnalyzed.sentiment > 0.3
-                                    ? "Позитивная"
-                                    : isAnalyzed.sentiment < -0.3
-                                    ? "Негативная"
-                                    : "Нейтральная"}
-                                </span>
-                              </div>
-                            )}
+
                           </div>
                         )}
                       </li>
