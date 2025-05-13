@@ -861,15 +861,46 @@ export const downloadCallReportByFilename = (filename) => {
  * @param {string} startDate - Начальная дата в формате ДД.ММ.ГГГГ
  * @param {string} endDate - Конечная дата в формате ДД.ММ.ГГГГ
  * @param {string} clinicId - ID клиники
- * @returns {string} - URL для скачивания Excel-файла
+ * @returns {Promise} - Промис с именем файла для скачивания
  */
-export const downloadExcelReport = (startDate, endDate, clinicId) => {
+export const downloadExcelReport = async (startDate, endDate, clinicId) => {
   const queryParams = new URLSearchParams();
   if (startDate) queryParams.append("start_date", startDate);
   if (endDate) queryParams.append("end_date", endDate);
   if (clinicId) queryParams.append("clinic_id", clinicId);
 
-  return `${API_BASE_URL}/reports/generate-excel?${queryParams.toString()}`;
+  try {
+    const response = await fetch(`${API_BASE_URL}/reports/generate-excel?${queryParams.toString()}`, {
+      method: "GET",
+      headers: {
+        "Accept": "application/json"
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Произошла ошибка при генерации Excel-отчёта");
+    }
+
+    if (data.status === "success" && data.filename) {
+      return data.filename;
+    } else {
+      throw new Error("Не удалось получить имя файла Excel-отчёта");
+    }
+  } catch (error) {
+    console.error("Ошибка при скачивании Excel-отчёта:", error);
+    throw error;
+  }
+};
+
+/**
+ * Скачивание Excel-отчёта по имени файла
+ * @param {string} filename - Имя файла Excel-отчёта
+ * @returns {string} - URL для скачивания файла
+ */
+export const downloadExcelReportByFilename = (filename) => {
+  return `${API_BASE_URL}/call/reports/${filename}/download`;
 };
 
 /**

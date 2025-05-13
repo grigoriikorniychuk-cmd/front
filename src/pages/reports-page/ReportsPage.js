@@ -4,6 +4,7 @@ import {
   generateCallReportNew,
   downloadCallReportByFilename,
   downloadExcelReport,
+  downloadExcelReportByFilename,
 } from "../../api";
 import "./ReportsPage.css";
 
@@ -266,18 +267,35 @@ export const ReportsPage = () => {
             </button>
 
             <button
-              onClick={() => {
-                const excelUrl = downloadExcelReport(
-                  reportResult.startDate,
-                  reportResult.endDate,
-                  reportResult.clinicId !== "Все клиники"
-                    ? reportResult.clinicId
-                    : ""
-                );
-                console.log("URL для скачивания Excel:", excelUrl);
-                window.open(excelUrl, "_blank");
+              onClick={async () => {
+                try {
+                  setLoading(true);
+                  // Получаем имя файла Excel-отчёта
+                  const filename = await downloadExcelReport(
+                    reportResult.startDate,
+                    reportResult.endDate,
+                    reportResult.clinicId !== "Все клиники"
+                      ? reportResult.clinicId
+                      : ""
+                  );
+                  
+                  console.log("Получено имя файла Excel-отчёта:", filename);
+                  
+                  // Формируем URL для скачивания файла
+                  const excelUrl = downloadExcelReportByFilename(filename);
+                  console.log("URL для скачивания Excel:", excelUrl);
+                  
+                  // Открываем URL для скачивания
+                  window.open(excelUrl, "_blank");
+                } catch (error) {
+                  console.error("Ошибка при скачивании Excel-отчёта:", error);
+                  setError(error.message || "Произошла ошибка при скачивании Excel-отчёта");
+                } finally {
+                  setLoading(false);
+                }
               }}
               className="bg-gradient-to-r from-green-500 to-green-700 hover:from-green-600 hover:to-green-800 text-white px-4 py-2 rounded-md flex items-center"
+              disabled={loading}
             >
               <svg
                 className="h-5 w-5 mr-2"
