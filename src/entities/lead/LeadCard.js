@@ -207,6 +207,8 @@ export const LeadCard = ({ lead, clientId }) => {
           direction: call.call_direction,
           phone: call.phone || "Не указан",
           _id: call._id, // Добавляем MongoDB ID для использования в API
+          duration: call.duration || 0, // Добавляем длительность звонка в секундах
+          duration_formatted: call.duration_formatted || "00:00", // Форматированная длительность
         }));
 
         setCalls(formattedCalls);

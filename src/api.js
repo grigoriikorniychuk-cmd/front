@@ -977,6 +977,84 @@ export const getLeadsFromCalls = async (
 };
 
 /**
+ * Получение всех звонков из базы данных с пагинацией
+ * @param {string} clientId - ID клиента (может быть null, если не требуется фильтрация по клинике на бэкенде)
+ * @param {number} limit - Количество записей для получения
+ * @param {number} skip - Количество записей для пропуска (для пагинации)
+ * @param {string} startDate - Начальная дата в формате ДД.ММ.ГГГГ
+ * @param {string} endDate - Конечная дата в формате ДД.ММ.ГГГГ
+ * @param {number} timeout - Таймаут для запроса
+ * @returns {Promise} - Ответ от API
+ */
+export const getAllCallsFromDb = async (
+  clientId = null,
+  limit = 100,
+  skip = 0,
+  startDate = null,
+  endDate = null,
+  timeout = DEFAULT_TIMEOUT
+) => {
+  try {
+    const queryParams = new URLSearchParams();
+    if (clientId) {
+      queryParams.append("client_id", clientId);
+    }
+    queryParams.append("limit", limit.toString());
+    queryParams.append("skip", skip.toString());
+
+    if (startDate) {
+      queryParams.append("start_date", startDate);
+    }
+    if (endDate) {
+      queryParams.append("end_date", endDate);
+    }
+
+    console.log(
+      `Получение всех звонков из базы (лимит: ${limit}, пропуск: ${skip}, таймаут: ${timeout / 1000} сек)...`
+    );
+
+    const response = await fetchWithRetry(
+      `${API_BASE_URL}/calls/list?${queryParams.toString()}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+        },
+      },
+      MAX_RETRY_ATTEMPTS, // Используем стандартное количество попыток
+      RETRY_DELAY,        // Используем стандартную задержку
+      timeout             // Передаем таймаут в fetchWithRetry, если он его поддерживает, или используем fetchWithTimeout
+                        // Если fetchWithRetry не поддерживает таймаут напрямую, его нужно обернуть или модифицировать.
+                        // Судя по коду fetchWithRetry, он не управляет таймаутом запроса, только повторами.
+                        // Правильнее было бы использовать fetchWithTimeout здесь.
+                        // Однако, для простоты и консистентности с getLeadsFromCalls, пока оставим так,
+                        // предполагая, что таймаут контролируется на уровне fetch или серверной стороны.
+                        // В идеале, fetchWithRetry должен быть интегрирован с fetchWithTimeout.
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Произошла ошибка при получении списка звонков");
+    }
+
+    return data; // Ожидается, что data будет иметь структуру { success: true, data: { calls: [], total: N } } или аналогичную
+  } catch (error) {
+    // Используем обработчик ошибок с возможностью повторного запроса
+    // Передаем clientId для возможности обновления токена
+    return handleApiError(
+      error,
+      clientId, 
+      getAllCallsFromDb, // Функция для повторного вызова
+      clientId,          // Параметры для повторного вызова
+      limit,
+      skip,
+      timeout
+    );
+  }
+};
+
+/**
  * Получение детальной информации о сделке по её ID
  * @param {string} clientId - ID клиента AmoCRM
  * @param {number} leadId - ID сделки

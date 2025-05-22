@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { syncCallsByDateParallel, getLeadsFromCalls } from "../../api";
+import { getAllCallsFromDb } from "../../api";
 import { SearchForm } from "../../features/search-form/SearchForm";
 import { LeadCard } from "../../entities/lead/LeadCard";
 
@@ -7,43 +7,30 @@ export const SearchPage = () => {
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState(null);
+  
   const [searchDate, setSearchDate] = useState(null);
   const [clientId, setClientId] = useState("");
 
   // Обработчик поиска сделок
-  const handleSearch = async (clientId, date) => {
+  const handleSearch = async (clientId, date) => { // date снова принимается
     setLoading(true);
     setApiError(null);
     setLeads([]);
     setClientId(clientId);
 
     try {
-      // Шаг 1: Синхронизируем звонки с AmoCRM - используем параллельную обработку для ускорения
-      console.log(`Синхронизация звонков за ${date}...`);
-
-      // Используем 5 параллельных потоков для синхронизации
-      const syncResult = await syncCallsByDateParallel(date, clientId, 5);
-      console.log("Результат синхронизации:", syncResult);
-
-      // Шаг 2: Получаем сделки из базы звонков
-      // Преобразуем дату для совместимости с форматом API (ДД.ММ.ГГГГ -> ГГГГ-ММ-ДД)
-      const dateParts = date.split(".");
-      if (dateParts.length !== 3) {
-        throw new Error("Неверный формат даты. Используйте формат ДД.ММ.ГГГГ");
+      let callsData;
+      if (date) {
+        // Используем getAllCallsFromDb с параметрами даты
+        console.log(`Получение сделок за ${date} для клиента ${clientId} напрямую из API...`);
+        callsData = await getAllCallsFromDb(clientId, 500, 0, date, date);
+        setSearchDate(date); // Устанавливаем дату поиска для отображения
+      } else {
+        // Получаем все звонки/сделки из базы, если дата не указана
+        console.log(`Получение ВСЕХ сделок для клиента ${clientId} напрямую из API...`);
+        callsData = await getAllCallsFromDb(clientId, 500, 0, null, null);
+        setSearchDate(null); // Сбрасываем дату поиска
       }
-
-      const apiDateFormat = `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`;
-      console.log(`Получение сделок за ${apiDateFormat} из базы звонков...`);
-
-      const leadsTimeout = 600000; // 10 минут таймаут
-      const callsData = await getLeadsFromCalls(
-        apiDateFormat, // начальная дата
-        apiDateFormat, // конечная дата
-        clientId,
-        500, // увеличиваем лимит для больших объемов
-        0, // отступ
-        leadsTimeout
-      );
 
       if (!callsData || !callsData.success) {
         throw new Error(
@@ -81,7 +68,7 @@ export const SearchPage = () => {
 
       // Сохраняем результаты
       setLeads(uniqueLeads);
-      setSearchDate(date);
+      
     } catch (err) {
       console.error("Ошибка при поиске сделок:", err);
       setApiError(err.message || "Произошла неизвестная ошибка");
@@ -127,7 +114,7 @@ export const SearchPage = () => {
         {leads.length > 0 ? (
           <div>
             <h2 className="text-2xl font-semibold mb-4">
-              Найдено сделок за {searchDate}: {leads.length}
+              Найдено сделок {searchDate ? `за ${searchDate}` : ''}: {leads.length}
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

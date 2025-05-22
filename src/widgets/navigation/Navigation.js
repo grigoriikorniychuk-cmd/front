@@ -120,36 +120,34 @@ export const Navigation = () => {
           <div className="py-1">
             <Link
               to="/"
-              className={`block px-4 py-2 text-sm ${
-                isActive("/")
-                  ? "bg-blue-100 text-blue-700"
-                  : "text-gray-700 hover:bg-gray-100"
+              className={`block px-4 py-2 text-sm font-medium ${
+                isActive("/") ? "text-white" : "text-gray-300 hover:text-white"
               }`}
               onClick={() => setIsMenuOpen(false)}
             >
-              Поиск по сделкам
+              Поиск сделок
+            </Link>
+            <Link
+              to="/reports"
+              className={`block px-4 py-2 text-sm font-medium ${
+                isActive("/reports")
+                  ? "text-white"
+                  : "text-gray-300 hover:text-white"
+              }`}
+              onClick={() => setIsMenuOpen(false)}
+            >
+              Отчеты
             </Link>
             <Link
               to="/register-clinic"
-              className={`block px-4 py-2 text-sm ${
+              className={`block px-4 py-2 text-sm font-medium ${
                 isActive("/register-clinic")
-                  ? "bg-blue-100 text-blue-700"
-                  : "text-gray-700 hover:bg-gray-100"
+                  ? "text-white"
+                  : "text-gray-300 hover:text-white"
               }`}
               onClick={() => setIsMenuOpen(false)}
             >
               Регистрация клиники
-            </Link>
-            <Link
-              to="/refresh-token"
-              className={`block px-4 py-2 text-sm ${
-                isActive("/refresh-token")
-                  ? "bg-blue-100 text-blue-700"
-                  : "text-gray-700 hover:bg-gray-100"
-              }`}
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Обновление токена
             </Link>
           </div>
         </div>

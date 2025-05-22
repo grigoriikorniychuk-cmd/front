@@ -1,9 +1,10 @@
 import React, { useState } from "react";
+
 import { isValidDateFormat } from "../../shared/utils/date-utils";
 
 export const SearchForm = ({ onSearch, loading }) => {
   const [clientId, setClientId] = useState("");
-  const [date, setDate] = useState("");
+    const [date, setDate] = useState("");
   const [error, setError] = useState(null);
 
   const handleSubmit = (e) => {
@@ -15,13 +16,12 @@ export const SearchForm = ({ onSearch, loading }) => {
       return;
     }
 
-    if (!date.trim()) {
-      setError("Необходимо ввести дату");
-      return;
-    }
+    
 
-    // Проверка формата даты
-    if (!isValidDateFormat(date)) {
+    // Сбрасываем ошибку и запускаем поиск
+    setError(null);
+    // Валидация даты, если она введена
+    if (date.trim() && !isValidDateFormat(date)) {
       setError(
         "Неверный формат даты. Используйте ДД.ММ.ГГГГ, например, 13.03.2025"
       );
@@ -30,7 +30,7 @@ export const SearchForm = ({ onSearch, loading }) => {
 
     // Сбрасываем ошибку и запускаем поиск
     setError(null);
-    onSearch(clientId, date);
+    onSearch(clientId, date.trim()); // Передаем и дату тоже, если она есть
   };
 
   return (
@@ -56,7 +56,7 @@ export const SearchForm = ({ onSearch, loading }) => {
 
           <div>
             <label htmlFor="date" className="block text-sm font-medium text-gray-300 mb-2">
-              Дата (ДД.ММ.ГГГГ)
+              Дата (ДД.ММ.ГГГГ) <span className="text-xs text-gray-500">(оставьте пустым для загрузки всех)</span>
             </label>
             <input
               id="date"

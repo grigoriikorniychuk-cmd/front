@@ -16,10 +16,6 @@ const App = () => {
   return (
     <Router>
       <div className="min-h-screen bg-gray-900 text-gray-100">
-        <div className="gradient-banner">
-          <span>Получите доступ к медицинской платформе бесплатно!</span>
-          <button className="text-xs bg-white bg-opacity-20 px-2 py-1 rounded">×</button>
-        </div>
         <div className="max-w-6xl mx-auto p-6">
           <div className="flex justify-between items-center mb-8">
             <div>
