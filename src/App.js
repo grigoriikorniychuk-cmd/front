@@ -10,6 +10,8 @@ import TokenRefresher from "./TokenRefresher";
 import SearchPage from "./pages/search-page/SearchPage";
 import { ReportsPage } from "./pages/reports-page/ReportsPage";
 import Navigation from "./widgets/navigation/Navigation";
+import DashboardPage from "./pages/dashboard-page/DashboardPage"; // Импорт новой страницы
+import DatalensPage from "./pages/datalens-page/DatalensPage";
 
 // Основной компонент приложения
 const App = () => {
@@ -33,6 +35,8 @@ const App = () => {
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/register-clinic" element={<ClinicRegistration />} />
             <Route path="/refresh-token" element={<TokenRefresher />} />
+            <Route path="/dashboard" element={<DashboardPage />} /> {/* Новый маршрут */}
+            <Route path="/datalens" element={<DatalensPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>

@@ -41,6 +41,22 @@ export const Navigation = () => {
           >
             Регистрация клиники
           </Link>
+          {/* <Link
+            to="/dashboard"
+            className={`text-sm font-medium ${
+              isActive("/dashboard") ? "text-white" : "text-gray-300 hover:text-white"
+            }`}
+          >
+            Дашборд
+          </Link> */}
+          <Link
+            to="/datalens"
+            className={`text-sm font-medium ${
+              isActive("/datalens") ? "text-white" : "text-gray-300 hover:text-white"
+            }`}
+          >
+            Даталенс
+          </Link>
         </div>
 
         {/* Mobile menu button */}
@@ -148,6 +164,28 @@ export const Navigation = () => {
               onClick={() => setIsMenuOpen(false)}
             >
               Регистрация клиники
+            </Link>
+            {/* <Link
+              to="/dashboard"
+              className={`block px-4 py-2 text-sm font-medium ${
+                isActive("/dashboard")
+                  ? "text-white"
+                  : "text-gray-300 hover:text-white"
+              }`}
+              onClick={() => setIsMenuOpen(false)}
+            >
+              Дашборд
+            </Link> */}
+            <Link
+              to="/datalens"
+              className={`block px-4 py-2 text-sm font-medium ${
+                isActive("/datalens")
+                  ? "text-white"
+                  : "text-gray-300 hover:text-white"
+              }`}
+              onClick={() => setIsMenuOpen(false)}
+            >
+              Даталенс
             </Link>
           </div>
         </div>

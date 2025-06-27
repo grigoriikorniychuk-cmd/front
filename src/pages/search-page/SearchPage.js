@@ -52,6 +52,8 @@ export const SearchPage = () => {
             id: call.lead_id,
             name: call.lead_name || `Сделка #${call.lead_id}`,
             created_date: call.created_date || "Неизвестно",
+            // Сохраняем имя администратора из первого встреченного звонка
+            administrator: call.administrator,
             calls_count: 0,
             has_calls: true,
           };

@@ -22,7 +22,7 @@ export const LeadCard = ({ lead, clientId }) => {
   const [transcribedCalls, setTranscribedCalls] = useState({});
   const [analyzingCallId, setAnalyzingCallId] = useState(null);
   const [analyzedCalls, setAnalyzedCalls] = useState({});
-  
+
   // Функция для AI анализа звонка
   const handleAnalyzeCall = async (noteId) => {
     // Устанавливаем статус анализа
@@ -60,12 +60,17 @@ export const LeadCard = ({ lead, clientId }) => {
           ...data,
           overall_score: data.metrics?.overall_score || 0,
           tone: data.metrics?.tone || "neutral",
-          customer_satisfaction: data.metrics?.customer_satisfaction || "medium",
+          customer_satisfaction:
+            data.metrics?.customer_satisfaction || "medium",
           // Добавляем рекомендации в качестве key_phrases для совместимости
           key_phrases: data.recommendations || [],
           // Симулируем ранее используемые поля
           sentiment: data.metrics?.emotional_tone / 10 || 0,
-          summary: `Оценка: ${data.metrics?.overall_score?.toFixed(2) || "Не указана"}. Тип звонка: ${data.metrics?.call_type_classification || "Не определен"}`
+          summary: `Оценка: ${
+            data.metrics?.overall_score?.toFixed(2) || "Не указана"
+          }. Тип звонка: ${
+            data.metrics?.call_type_classification || "Не определен"
+          }`,
         };
 
         // Сохраняем результаты анализа
@@ -115,10 +120,21 @@ export const LeadCard = ({ lead, clientId }) => {
         );
 
         const data = await response.json();
+        console.log("Lead details response:", data); // Отладочный вывод
 
         if (!data.success) {
           console.error("Не удалось получить детали сделки");
           return;
+        }
+
+        // Проверяем, есть ли ответственный в основном объекте
+        if (data.data.responsible_user_id) {
+          console.log("Responsible user ID:", data.data.responsible_user_id);
+        }
+
+        // Проверяем кастомные поля
+        if (data.data.custom_fields_values) {
+          console.log("Custom fields:", data.data.custom_fields_values);
         }
 
         setLeadDetails(data.data);
@@ -136,21 +152,62 @@ export const LeadCard = ({ lead, clientId }) => {
 
   // Извлечение имени ответственного из данных сделки
   const getResponsibleName = () => {
-    if (!leadDetails || !leadDetails.custom_fields_values) {
+    if (!leadDetails) {
       return "Загрузка...";
     }
 
-    // Ищем поле "Администратор" или похожее
-    const adminField = leadDetails.custom_fields_values.find(
-      (field) =>
-        field.field_name === "Администратор" ||
-        field.field_code === "RESPONSIBLE_USER"
-    );
-
-    if (adminField && adminField.values && adminField.values.length > 0) {
-      return adminField.values[0].value || "Не назначен";
+    // 1. Проверяем ответственного в основном объекте
+    if (leadDetails.responsible_user_name) {
+      return leadDetails.responsible_user_name;
     }
 
+    // 2. Проверяем ответственного по ID (может потребоваться дополнительный запрос)
+    if (leadDetails.responsible_user_id) {
+      // Здесь можно добавить загрузку данных пользователя по ID
+      return `ID: ${leadDetails.responsible_user_id}`;
+    }
+
+    // 3. Проверяем кастомные поля, если они есть
+    if (leadDetails.custom_fields_values) {
+      // Ищем поле "Администратор" или похожее
+      const possibleFieldNames = [
+        "Администратор",
+        "Ответственный",
+        "Менеджер",
+        "RESPONSIBLE_USER",
+        "RESPONSIBLE",
+        "MANAGER",
+      ];
+
+      const adminField = leadDetails.custom_fields_values.find(
+        (field) =>
+          possibleFieldNames.includes(field.field_name || "") ||
+          possibleFieldNames.includes(field.code || "")
+      );
+
+      if (adminField?.values?.[0]?.value) {
+        return adminField.values[0].value;
+      }
+
+      // Пробуем найти любое поле с именем пользователя
+      const userField = leadDetails.custom_fields_values.find(
+        (field) =>
+          field.values?.[0]?.value &&
+          typeof field.values[0].value === "string" &&
+          (field.values[0].value.includes("@") ||
+            field.values[0].value.includes(" "))
+      );
+
+      if (userField?.values?.[0]?.value) {
+        return userField.values[0].value;
+      }
+    }
+
+    // 4. Если ничего не нашли
+    console.log(
+      "Не удалось определить ответственного. Данные сделки:",
+      leadDetails
+    );
     return "Не указан";
   };
 
@@ -457,7 +514,7 @@ export const LeadCard = ({ lead, clientId }) => {
                             </div>
                             <div className="text-gray-400 text-xs space-y-1.5">
                               <div>{formatCallDate(call.created_at)}</div>
-                              <div>
+                              <div className="flex flex-wrap gap-2 items-center">
                                 <span className="px-2 py-0.5 rounded-full bg-gray-800 text-xs font-medium">
                                   {call.direction === "Входящий" ? (
                                     <span className="text-green-400">
@@ -469,6 +526,12 @@ export const LeadCard = ({ lead, clientId }) => {
                                     </span>
                                   )}
                                 </span>
+                                {call.administrator &&
+                                  call.administrator !== "Неизвестный" && (
+                                    <span className="px-2 py-0.5 rounded-full bg-blue-900/50 text-blue-300 text-xs font-medium">
+                                      {call.administrator}
+                                    </span>
+                                  )}
                               </div>
                             </div>
                           </div>
@@ -655,7 +718,6 @@ export const LeadCard = ({ lead, clientId }) => {
                                 </div>
                               </div>
                             )}
-
                           </div>
                         )}
                       </li>
