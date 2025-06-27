@@ -6,7 +6,7 @@ const DatalensPage = () => {
 
   const handleNavigate = () => {
     if (clinicId === '906c06fb-1844-4892-9dc6-6a4e30129fdf') {
-      window.location.href = 'https://datalens.yandex.cloud/n8mbqubjtr2g8';
+      window.location.href = 'https://datalens.yandex/n8mbqubjtr2g8';
     } else {
       setMessage('У Вас нет доступа к дашборду!');
     }
