@@ -12,6 +12,7 @@ import { ReportsPage } from "./pages/reports-page/ReportsPage";
 import Navigation from "./widgets/navigation/Navigation";
 import DashboardPage from "./pages/dashboard-page/DashboardPage"; // Импорт новой страницы
 import DatalensPage from "./pages/datalens-page/DatalensPage";
+// Логотип находится в папке public и доступен напрямую
 
 // Основной компонент приложения
 const App = () => {
@@ -21,9 +22,9 @@ const App = () => {
         <div className="max-w-6xl mx-auto p-6">
           <div className="flex justify-between items-center mb-8">
             <div>
-              <h1 className="text-4xl font-bold text-white mb-1">
-                MedAI <span className="gradient-text">ClientAPP</span>
-              </h1>
+              <div className="mb-1">
+                <img src="/logo.svg" alt="MedAI ClientAPP Logo" className="h-20" />
+              </div>
               <p className="text-gray-400">Современная платформа для медицинских учреждений</p>
             </div>
           </div>
