@@ -55,7 +55,7 @@ const DashboardPage = () => {
     };
 
     fetchData();
-  }, []);
+  }, [exampleFilters.startDate, exampleFilters.endDate, exampleFilters.clientId]);
 
   const processCallsByDay = (calls) => {
     if (!calls || calls.length === 0) return [];

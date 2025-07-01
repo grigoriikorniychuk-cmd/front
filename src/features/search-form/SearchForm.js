@@ -4,7 +4,8 @@ import { isValidDateFormat } from "../../shared/utils/date-utils";
 
 export const SearchForm = ({ onSearch, loading }) => {
   const [clientId, setClientId] = useState("");
-    const [date, setDate] = useState("");
+    const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [error, setError] = useState(null);
 
   const handleSubmit = (e) => {
@@ -20,17 +21,23 @@ export const SearchForm = ({ onSearch, loading }) => {
 
     // Сбрасываем ошибку и запускаем поиск
     setError(null);
-    // Валидация даты, если она введена
-    if (date.trim() && !isValidDateFormat(date)) {
+    // Валидация дат, если они введены
+    if (startDate.trim() && !isValidDateFormat(startDate)) {
       setError(
-        "Неверный формат даты. Используйте ДД.ММ.ГГГГ, например, 13.03.2025"
+        "Неверный формат начальной даты. Используйте ДД.ММ.ГГГГ."
+      );
+      return;
+    }
+    if (endDate.trim() && !isValidDateFormat(endDate)) {
+      setError(
+        "Неверный формат конечной даты. Используйте ДД.ММ.ГГГГ."
       );
       return;
     }
 
     // Сбрасываем ошибку и запускаем поиск
     setError(null);
-    onSearch(clientId, date.trim()); // Передаем и дату тоже, если она есть
+    onSearch(clientId, startDate.trim(), endDate.trim());
   };
 
   return (
@@ -54,18 +61,33 @@ export const SearchForm = ({ onSearch, loading }) => {
             />
           </div>
 
-          <div>
-            <label htmlFor="date" className="block text-sm font-medium text-gray-300 mb-2">
-              Дата (ДД.ММ.ГГГГ) <span className="text-xs text-gray-500">(оставьте пустым для загрузки всех)</span>
-            </label>
-            <input
-              id="date"
-              type="text"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              placeholder="Например: 13.03.2025"
-              className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="startDate" className="block text-sm font-medium text-gray-300 mb-2">
+                Начальная дата (ДД.ММ.ГГГГ)
+              </label>
+              <input
+                id="startDate"
+                type="text"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                placeholder="Например: 13.03.2025"
+                className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+              />
+            </div>
+            <div>
+              <label htmlFor="endDate" className="block text-sm font-medium text-gray-300 mb-2">
+                Конечная дата (ДД.ММ.ГГГГ)
+              </label>
+              <input
+                id="endDate"
+                type="text"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                placeholder="Например: 19.03.2025"
+                className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+              />
+            </div>
           </div>
 
           <div className="flex items-end mt-6">

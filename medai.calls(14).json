@@ -1,0 +1,554 @@
+[{
+  "_id": {
+    "$oid": "68336594dda3d8ab74936748"
+  },
+  "note_id": 272292023,
+  "lead_id": 45162049,
+  "lead_name": "Автосделка: Святобогова",
+  "client_id": "906c06fb-1844-4892-9dc6-6a4e30129fdf",
+  "subdomain": "stomdv",
+  "contact_id": 109276805,
+  "contact_name": "Степанова Ольга Андреевна",
+  "administrator": "Спирина Мария",
+  "source": "Страховая компания",
+  "processing_speed": 5,
+  "processing_speed_str": "5 - 10 мин",
+  "call_direction": "Исходящий",
+  "duration": 92,
+  "duration_formatted": "1:32",
+  "phone": "+79137483801",
+  "call_link": "https://amocrm.mango-office.ru/calls/recording/download/31253618/MToxMDE3ODMyNzoyMzU2MjUyMDExODow/NDAzMTI1NDQy?userId=9996990&accountId=31253618&download=true",
+  "created_at": 1746430750,
+  "created_date": "2025-05-05 07:39:10",
+  "created_date_iso": "2025-05-05T07:39:10+00:00",
+  "created_date_for_filtering": "2025-05-14",
+  "recorded_at": {
+    "$date": "2025-06-13T02:00:22.206Z"
+  },
+  "amocrm_user_id": 9996990,
+  "filename_audio": "lead_45296713_note_272292023.mp3",
+  "filename_transcription": "79137483801_20250525_195831.txt",
+  "transcription_status": "processing",
+  "updated_at": {
+    "$date": "2025-05-25T20:06:13.285Z"
+  },
+  "analysis_id": "+79137483801_20250525_200613_analysis.txt",
+  "analyzed_at": {
+    "$date": "2025-05-25T20:06:13.285Z"
+  },
+  "metrics": {
+    "greeting": 0,
+    "understanding_request": 0,
+    "problem_solving": 0,
+    "emotional_tone": 0,
+    "speech": 0,
+    "tone": "neutral",
+    "customer_satisfaction": "low",
+    "overall_score": 0,
+    "call_type_classification": "другое"
+  },
+  "recommendations": [
+    "Обеспечить корректную запись звонков для последующего анализа.",
+    "Гарантировать, что менеджер представляется и называет название клиники в начале разговора.",
+    "Обучить менеджеров активному выяснению целей звонка и предоставлению решений.",
+    "Поддерживать доброжелательный и профессиональный тон в разговоре.",
+    "Обеспечить четкую и грамотную речь без перебиваний."
+  ]
+},
+{
+  "_id": {
+    "$oid": "68336594dda3d8ab74936749"
+  },
+  "note_id": 271579477,
+  "lead_id": 45162049,
+  "lead_name": "Автосделка: Святобогова",
+  "client_id": "906c06fb-1844-4892-9dc6-6a4e30129fdf",
+  "subdomain": "stomdv",
+  "contact_id": 109276805,
+  "contact_name": "Степанова Ольга Андреевна",
+  "administrator": "Спирина Мария",
+  "source": "Страховая компания",
+  "processing_speed": 5,
+  "processing_speed_str": "5 - 10 мин",
+  "call_direction": "Исходящий",
+  "duration": 65,
+  "duration_formatted": "1:05",
+  "phone": "+79137483801",
+  "call_link": "https://amocrm.mango-office.ru/calls/recording/download/31253618/MToxMDE3ODMyNzoyMzUwNDQ5MzgyNjow/NDAzMTI1NDQx?userId=9996990&accountId=31253618&download=true",
+  "created_at": 1745661707,
+  "created_date": "2025-04-26 10:01:47",
+  "created_date_iso": "2025-04-26T10:01:47+00:00",
+  "created_date_for_filtering": "2025-05-14",
+  "recorded_at": {
+    "$date": "2025-06-13T02:00:22.206Z"
+  },
+  "amocrm_user_id": 9996990,
+  "filename_audio": "lead_45296713_note_271579477.mp3",
+  "filename_transcription": "79137483801_20250525_195831.txt",
+  "transcription_status": "processing",
+  "updated_at": {
+    "$date": "2025-05-25T20:06:19.749Z"
+  },
+  "analysis_id": "+79137483801_20250525_200619_analysis.txt",
+  "analyzed_at": {
+    "$date": "2025-05-25T20:06:19.749Z"
+  },
+  "metrics": {
+    "greeting": 0,
+    "understanding_request": 0,
+    "problem_solving": 0,
+    "emotional_tone": 0,
+    "speech": 0,
+    "tone": "neutral",
+    "customer_satisfaction": "low",
+    "overall_score": 0,
+    "call_type_classification": "другое"
+  },
+  "recommendations": [
+    "Обеспечить корректную запись звонков для возможности анализа.",
+    "Обеспечить приветствие и представление менеджера в начале разговора.",
+    "Выяснять цель звонка и подтверждать понимание запроса клиента.",
+    "Предлагать адекватные решения и четко отвечать на вопросы клиента.",
+    "Поддерживать доброжелательный и позитивный тон разговора.",
+    "Говорить четко, без речевых ошибок, не перебивать клиента."
+  ]
+},
+{
+  "_id": {
+    "$oid": "684b8621fe1dfa67226a3df4"
+  },
+  "note_id": 273323199,
+  "lead_id": 45158629,
+  "lead_name": "Алексеева",
+  "client_id": "906c06fb-1844-4892-9dc6-6a4e30129fdf",
+  "subdomain": "stomdv",
+  "contact_id": 109585081,
+  "contact_name": "Петров Серафим Александрович",
+  "administrator": "Пушкарёва Татьяна",
+  "source": "Звонок",
+  "processing_speed": 5,
+  "processing_speed_str": "5 - 10 мин",
+  "call_direction": "Входящий",
+  "duration": 155,
+  "duration_formatted": "2:35",
+  "phone": "+79138969478",
+  "call_link": "https://amocrm.mango-office.ru/calls/recording/download/31253618/MToxMDE3ODMyNzoyMzY2MDA4ODEwMjow/NDAzMTI1NDQy?userId=9996798&accountId=31253618&download=true",
+  "created_at": 1747470035,
+  "created_date": "2025-05-17 08:20:35",
+  "created_date_iso": "2025-05-17T08:20:35+00:00",
+  "created_date_for_filtering": "2025-05-14",
+  "recorded_at": {
+    "$date": "2025-06-13T02:00:34.281Z"
+  },
+  "amocrm_user_id": 9996990,
+  "filename_audio": "lead_45158629_note_273323199.mp3",
+  "filename_transcription": "79138969478_20250613_020136.txt",
+  "transcription_status": "processing",
+  "updated_at": {
+    "$date": "2025-06-13T02:16:44.150Z"
+  },
+  "analysis_id": "+79138969478_20250613_021644_analysis.txt",
+  "analyzed_at": {
+    "$date": "2025-06-13T02:16:44.149Z"
+  },
+  "metrics": {
+    "greeting": 9,
+    "patient_name": 8,
+    "question_clarification": 9,
+    "expertise": 8,
+    "next_step": 10,
+    "emotional_tone": 7,
+    "speech": 7,
+    "tone": "positive",
+    "customer_satisfaction": "high",
+    "overall_score": 8,
+    "conversion": true,
+    "call_type_classification": "вторичка"
+  },
+  "recommendations": [
+    "Избегать фоновых шумов во время звонка для повышения восприятия профессионализма.",
+    "Обращаться к клиенту по имени для создания более персонального контакта.",
+    "Добавлять больше теплоты и вовлеченности в голос для улучшения эмоционального окраса.",
+    "Минимизировать паузы и посторонние звуки, чтобы разговор был более плавным и комфортным."
+  ]
+},
+{
+  "_id": {
+    "$oid": "684b8622fe1dfa67226a3df5"
+  },
+  "note_id": 273617345,
+  "lead_id": 45152715,
+  "lead_name": "Афанасьева",
+  "client_id": "906c06fb-1844-4892-9dc6-6a4e30129fdf",
+  "subdomain": "stomdv",
+  "contact_id": 109581633,
+  "contact_name": "Михайлова Елена Михайловна",
+  "administrator": "Крыжановская Дарья",
+  "source": "Повторный пациент",
+  "processing_speed": 5,
+  "processing_speed_str": "5 - 10 мин",
+  "call_direction": "Исходящий",
+  "duration": 507,
+  "duration_formatted": "8:27",
+  "phone": "+79537671004",
+  "call_link": "https://amocrm.mango-office.ru/calls/recording/download/31253618/MToxMDE3ODMyNzoyMzY5MjYwODQxMzow/NDAzMTI1NDQy?userId=9996798&accountId=31253618&download=true",
+  "created_at": 1747816945,
+  "created_date": "2025-05-21 08:42:25",
+  "created_date_iso": "2025-05-21T08:42:25+00:00",
+  "created_date_for_filtering": "2025-05-14",
+  "recorded_at": {
+    "$date": "2025-06-13T02:00:38.530Z"
+  },
+  "amocrm_user_id": 9996990,
+  "filename_audio": "lead_45152715_note_273617345.mp3",
+  "filename_transcription": "79537671004_20250613_020138.txt",
+  "transcription_status": "processing",
+  "updated_at": {
+    "$date": "2025-06-13T02:16:53.593Z"
+  },
+  "analysis_id": "+79537671004_20250613_021653_analysis.txt",
+  "analyzed_at": {
+    "$date": "2025-06-13T02:16:53.593Z"
+  },
+  "metrics": {
+    "greeting": 8,
+    "patient_name": 9,
+    "appeal": 9,
+    "objection_handling": 8,
+    "next_step": 10,
+    "initiative": 9,
+    "address_passport": 6,
+    "speech": 9,
+    "tone": "positive",
+    "customer_satisfaction": "medium",
+    "overall_score": 8.5,
+    "conversion": true,
+    "call_type_classification": "перезвон"
+  },
+  "recommendations": [
+    "Уточнять и подтверждать имя клиента в начале разговора для повышения доверия.",
+    "Четче и проще объяснять нюансы стоимости и лимитов, чтобы снизить возможные сомнения.",
+    "Более явно подтверждать адрес клиники и необходимые документы, если это важно для записи.",
+    "Избегать путаницы с именем менеджера в приветствии."
+  ]
+},
+{
+  "_id": {
+    "$oid": "684b8626fe1dfa67226a3df6"
+  },
+  "note_id": 273038249,
+  "lead_id": 45152669,
+  "lead_name": "Сделка 79930148101",
+  "client_id": "906c06fb-1844-4892-9dc6-6a4e30129fdf",
+  "subdomain": "stomdv",
+  "contact_id": 109597965,
+  "contact_name": "Новый 06:31 14.05.2025",
+  "administrator": "Неизвестный",
+  "source": "Неопределенный",
+  "processing_speed": 0,
+  "processing_speed_str": "0 мин",
+  "call_direction": "Входящий",
+  "duration": 42,
+  "duration_formatted": "0:42",
+  "phone": "+79930148101",
+  "call_link": "https://amocrm.mango-office.ru/calls/recording/download/31253618/MToxMDE3ODMyNzoyMzYyNzg4OTU5MTow/NDAzMTI1NDQx?userId=9996990&accountId=31253618&download=true",
+  "created_at": 1747193508,
+  "created_date": "2025-05-14 03:31:48",
+  "created_date_iso": "2025-05-14T03:31:48+00:00",
+  "created_date_for_filtering": "2025-05-14",
+  "recorded_at": {
+    "$date": "2025-06-13T02:00:06.307Z"
+  },
+  "amocrm_user_id": 9996990,
+  "filename_audio": "lead_45152669_note_273038249.mp3",
+  "filename_transcription": "79930148101_20250613_020139.txt",
+  "transcription_status": "processing",
+  "updated_at": {
+    "$date": "2025-06-13T02:16:59.505Z"
+  },
+  "analysis_id": "+79930148101_20250613_021659_analysis.txt",
+  "analyzed_at": {
+    "$date": "2025-06-13T02:16:59.505Z"
+  },
+  "metrics": {
+    "greeting": 7,
+    "understanding_request": 6,
+    "problem_solving": 5,
+    "emotional_tone": 6,
+    "speech": 8,
+    "tone": "neutral",
+    "customer_satisfaction": "low",
+    "overall_score": 6.4,
+    "call_type_classification": "другое"
+  },
+  "recommendations": [
+    "Более внимательно выяснять цель звонка и уточнять детали запроса.",
+    "Предлагать альтернативные варианты решения или помощь, даже если прямого решения нет.",
+    "Использовать более дружелюбный и теплый тон для повышения лояльности клиента.",
+    "Четче представляться и акцентировать внимание на своем имени для создания доверия."
+  ]
+},
+{
+  "_id": {
+    "$oid": "684b8626fe1dfa67226a3df7"
+  },
+  "note_id": 273038797,
+  "lead_id": 45152831,
+  "lead_name": "Сделка 79833233998",
+  "client_id": "906c06fb-1844-4892-9dc6-6a4e30129fdf",
+  "subdomain": "stomdv",
+  "contact_id": 109598097,
+  "contact_name": "Новый 07:01 14.05.2025",
+  "administrator": "Спирина Мария",
+  "source": "Неопределенный",
+  "processing_speed": 0,
+  "processing_speed_str": "0 мин",
+  "call_direction": "Входящий",
+  "duration": 127,
+  "duration_formatted": "2:07",
+  "phone": "+79833233998",
+  "call_link": "https://amocrm.mango-office.ru/calls/recording/download/31253618/MToxMDE3ODMyNzoyMzYyNzk1MzU2Mzow/NDAzMTI1NDQy?userId=9996798&accountId=31253618&download=true",
+  "created_at": 1747195277,
+  "created_date": "2025-05-14 04:01:17",
+  "created_date_iso": "2025-05-14T04:01:17+00:00",
+  "created_date_for_filtering": "2025-05-14",
+  "recorded_at": {
+    "$date": "2025-06-13T02:00:06.511Z"
+  },
+  "amocrm_user_id": 9996990,
+  "filename_audio": "lead_45152831_note_273038797.mp3",
+  "filename_transcription": "79833233998_20250613_020140.txt",
+  "transcription_status": "processing",
+  "updated_at": {
+    "$date": "2025-06-13T02:17:12.074Z"
+  },
+  "analysis_id": "+79833233998_20250613_021712_analysis.txt",
+  "analyzed_at": {
+    "$date": "2025-06-13T02:17:12.074Z"
+  },
+  "metrics": {
+    "greeting": 7,
+    "patient_name": 0,
+    "needs_identification": 7,
+    "service_presentation": 8,
+    "clinic_presentation": 2,
+    "doctor_presentation": 0,
+    "patient_booking": 5,
+    "clinic_address": 8,
+    "passport": 7,
+    "price": 9,
+    "expertise": 7,
+    "next_step": 6,
+    "appointment": 0,
+    "emotional_tone": 7,
+    "speech": 8,
+    "initiative": 6,
+    "tone": "neutral",
+    "customer_satisfaction": "medium",
+    "overall_score": 5.44,
+    "conversion": false,
+    "call_type_classification": "первичка"
+  },
+  "recommendations": [
+    "Начинать звонок с четкого приветствия с названием клиники и представлением сотрудника.",
+    "Обязательно уточнять и использовать имя клиента для персонализации общения.",
+    "Более активно выявлять потребности клиента с помощью уточняющих вопросов.",
+    "Рассказывать о клинике и врачах, подчеркивая их преимущества и квалификацию.",
+    "Уточнять и фиксировать запись на прием, если она возможна и нужна.",
+    "Поддерживать более дружелюбный и теплый эмоциональный тон.",
+    "Быть более инициативным в управлении диалогом и предлагать следующие шаги, включая напоминания."
+  ]
+},
+{
+  "_id": {
+    "$oid": "684b8629fe1dfa67226a3df8"
+  },
+  "note_id": 273048937,
+  "lead_id": 45154941,
+  "lead_name": "Сделка 79537900910",
+  "client_id": "906c06fb-1844-4892-9dc6-6a4e30129fdf",
+  "subdomain": "stomdv",
+  "contact_id": 109599823,
+  "contact_name": "Новый 10:10 14.05.2025",
+  "administrator": "Неизвестный",
+  "source": "Неопределенный",
+  "processing_speed": 0,
+  "processing_speed_str": "0 мин",
+  "call_direction": "Входящий",
+  "duration": 59,
+  "duration_formatted": "0:59",
+  "phone": "+79537900910",
+  "call_link": "https://amocrm.mango-office.ru/calls/recording/download/31253618/MToxMDE3ODMyNzoyMzYyOTcwNjQwMjow/NDAzMTI1NDQy?userId=9996798&accountId=31253618&download=true",
+  "created_at": 1747206607,
+  "created_date": "2025-05-14 07:10:07",
+  "created_date_iso": "2025-05-14T07:10:07+00:00",
+  "created_date_for_filtering": "2025-05-14",
+  "recorded_at": {
+    "$date": "2025-06-13T02:00:09.113Z"
+  },
+  "amocrm_user_id": 9996990,
+  "filename_audio": "lead_45154941_note_273048937.mp3",
+  "filename_transcription": "79537900910_20250613_020142.txt",
+  "transcription_status": "processing",
+  "updated_at": {
+    "$date": "2025-06-13T02:17:18.833Z"
+  },
+  "analysis_id": "+79537900910_20250613_021718_analysis.txt",
+  "analyzed_at": {
+    "$date": "2025-06-13T02:17:18.833Z"
+  },
+  "metrics": {
+    "greeting": 6,
+    "understanding_request": 5,
+    "problem_solving": 5,
+    "emotional_tone": 3,
+    "speech": 7,
+    "tone": "negative",
+    "customer_satisfaction": "low",
+    "overall_score": 5.2,
+    "call_type_classification": "другое"
+  },
+  "recommendations": [
+    "Повысить вежливость и доброжелательность в общении с клиентами.",
+    "Четко и разборчиво предоставлять информацию, особенно контактные данные.",
+    "Проявлять инициативу в решении вопросов клиентов, а не ограничиваться стандартными фразами.",
+    "Обучить менеджеров лучше понимать и уточнять запросы клиентов.",
+    "Использовать более теплый и приветливый тон, чтобы повысить удовлетворенность клиентов."
+  ]
+},
+{
+  "_id": {
+    "$oid": "684b8649fe1dfa67226a3dfa"
+  },
+  "note_id": 275121637,
+  "lead_id": 45156379,
+  "lead_name": "Король",
+  "client_id": "906c06fb-1844-4892-9dc6-6a4e30129fdf",
+  "subdomain": "stomdv",
+  "contact_id": 109600761,
+  "contact_name": "Аксёнов Игорь Михайлович",
+  "administrator": "Спирина Мария",
+  "source": "По рекомендации",
+  "processing_speed": 5,
+  "processing_speed_str": "5 - 10 мин",
+  "call_direction": "Входящий",
+  "duration": 57,
+  "duration_formatted": "0:57",
+  "phone": "+79607796201",
+  "call_link": "https://amocrm.mango-office.ru/calls/recording/download/31253618/MToxMDE3ODMyNzoyMzg0ODU4MDExMTow/NDAzMTI1NDQx?userId=9996990&accountId=31253618&download=true",
+  "created_at": 1749439596,
+  "created_date": "2025-06-09 03:26:36",
+  "created_date_iso": "2025-06-09T03:26:36+00:00",
+  "created_date_for_filtering": "2025-05-14",
+  "recorded_at": {
+    "$date": "2025-06-13T02:00:40.297Z"
+  },
+  "amocrm_user_id": 9996990,
+  "filename_audio": "lead_45156379_note_275121637.mp3",
+  "filename_transcription": "79607796201_20250613_020144.txt",
+  "transcription_status": "processing",
+  "updated_at": {
+    "$date": "2025-06-13T02:17:36.095Z"
+  },
+  "analysis_id": "+79607796201_20250613_021736_analysis.txt",
+  "analyzed_at": {
+    "$date": "2025-06-13T02:17:36.095Z"
+  },
+  "metrics": {
+    "greeting": 6,
+    "patient_name": 7,
+    "needs_identification": 5,
+    "service_presentation": 0,
+    "clinic_presentation": 0,
+    "doctor_presentation": 0,
+    "patient_booking": 9,
+    "clinic_address": 0,
+    "passport": 0,
+    "price": 0,
+    "expertise": 0,
+    "next_step": 7,
+    "appointment": 10,
+    "emotional_tone": 7,
+    "speech": 8,
+    "initiative": 6,
+    "tone": "neutral",
+    "customer_satisfaction": "medium",
+    "overall_score": 3.9,
+    "conversion": true,
+    "call_type_classification": "первичка"
+  },
+  "recommendations": [
+    "Представляться по имени при приветствии для установления контакта.",
+    "Уточнять имя пациента и обращаться к клиенту по имени для персонализации.",
+    "Задавать уточняющие вопросы по потребностям клиента для лучшего понимания запроса.",
+    "Включать краткую презентацию услуги и процесса лечения.",
+    "Рассказывать о преимуществах и возможностях клиники для повышения доверия.",
+    "Информировать о квалификации и специализации врача.",
+    "Обязательно озвучивать информацию о цене услуги.",
+    "Просить паспорт и объяснять необходимость документа для оформления.",
+    "Предоставлять информацию о расположении клиники и ориентиры.",
+    "Проявлять больше инициативы и экспертности в разговоре.",
+    "Использовать более теплый и дружелюбный тон с улыбкой в голосе."
+  ]
+},
+{
+  "_id": {
+    "$oid": "684b864bfe1dfa67226a3dfb"
+  },
+  "note_id": 274282711,
+  "lead_id": 45161657,
+  "lead_name": "Ужнев",
+  "client_id": "906c06fb-1844-4892-9dc6-6a4e30129fdf",
+  "subdomain": "stomdv",
+  "contact_id": 109604217,
+  "contact_name": "Платонова Елена Владимировна",
+  "administrator": "Спирина Мария",
+  "source": "По рекомендации",
+  "processing_speed": 5,
+  "processing_speed_str": "5 - 10 мин",
+  "call_direction": "Исходящий",
+  "duration": 15,
+  "duration_formatted": "0:15",
+  "phone": "+79963820729",
+  "call_link": "https://amocrm.mango-office.ru/calls/recording/download/31253618/MToxMDE3ODMyNzoyMzc2MzQ1NjA5ODow/NDAzMTI1NDQy?userId=9996798&accountId=31253618&download=true",
+  "created_at": 1748504302,
+  "created_date": "2025-05-29 07:38:22",
+  "created_date_iso": "2025-05-29T07:38:22+00:00",
+  "created_date_for_filtering": "2025-05-14",
+  "recorded_at": {
+    "$date": "2025-06-13T02:00:43.417Z"
+  },
+  "amocrm_user_id": 9996990,
+  "filename_audio": "lead_45161657_note_274282711.mp3",
+  "filename_transcription": "79963820729_20250613_020146.txt",
+  "transcription_status": "processing",
+  "updated_at": {
+    "$date": "2025-06-13T02:17:44.975Z"
+  },
+  "analysis_id": "+79963820729_20250613_021744_analysis.txt",
+  "analyzed_at": {
+    "$date": "2025-06-13T02:17:44.975Z"
+  },
+  "metrics": {
+    "greeting": 6,
+    "patient_name": 3,
+    "appeal": 8,
+    "objection_handling": 0,
+    "next_step": 7,
+    "initiative": 6,
+    "address_passport": 0,
+    "speech": 8,
+    "tone": "neutral",
+    "customer_satisfaction": "medium",
+    "overall_score": 4.75,
+    "conversion": true,
+    "call_type_classification": "подтверждение"
+  },
+  "recommendations": [
+    "Обязательно уточнять имя пациента перед обращением, чтобы избежать ошибок.",
+    "Представляться по имени для повышения доверия.",
+    "Добавлять напоминание о необходимых документах и адресе клиники.",
+    "Уточнять подтверждение записи более явно.",
+    "Сократить паузы в начале звонка для более уверенного начала."
+  ]
+}]

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import {
   generateCallReportNew,
   downloadCallReportByFilename,
@@ -15,7 +15,7 @@ export const ReportsPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [reportResult, setReportResult] = useState(null);
-  const navigate = useNavigate();
+
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const clientId = queryParams.get("client_id") || localStorage.getItem("clientId") || "";
@@ -26,18 +26,15 @@ export const ReportsPage = () => {
     setError(null);
     setReportResult(null);
 
-    const adminIdsArray = adminIds
-      ? adminIds.split(",").map((id) => id.trim())
-      : [];
-
     try {
+      // Передаем необработанные данные в API-функцию.
+      // Вся логика форматирования теперь находится в api.js.
       const reportData = {
         start_date: startDate,
         end_date: endDate,
-        clinic_id: clinicId || clientId || undefined,
-        administrator_ids: adminIdsArray.length > 0 ? adminIdsArray : undefined,
-        report_type: "full",
+        clinic_id: clinicId || clientId,
       };
+
 
       const response = await generateCallReportNew(reportData);
 

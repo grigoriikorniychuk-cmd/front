@@ -115,34 +115,7 @@ const handleApiError = async (
   throw error;
 };
 
-/**
- * Создание fetch с таймаутом
- * @param {string} url - URL для запроса
- * @param {object} options - Опции запроса
- * @param {number} timeout - Время ожидания в миллисекундах
- * @returns {Promise} - Промис с результатом запроса
- */
-const fetchWithTimeout = async (url, options, timeout = 600000) => {
-  const controller = new AbortController();
-  const id = setTimeout(() => controller.abort(), timeout);
 
-  try {
-    const response = await fetch(url, {
-      ...options,
-      signal: controller.signal,
-    });
-    clearTimeout(id);
-    return response;
-  } catch (error) {
-    clearTimeout(id);
-    if (error.name === "AbortError") {
-      throw new Error(
-        "Запрос превысил лимит времени ожидания. Пожалуйста, попробуйте снова или уменьшите объем запрашиваемых данных."
-      );
-    }
-    throw error;
-  }
-};
 
 /**
  * Получение сделок по дате
@@ -231,6 +204,57 @@ export const getLeadsByDateRange = async (
  * @param {number} leadId - ID сделки
  * @returns {Promise} - Ответ от API
  */
+/**
+ * Получение звонков по ID сделки из нашей базы данных
+ * @param {string} clientId - ID клиента
+ * @param {number} leadId - ID сделки
+ * @returns {Promise<object>} - Ответ от API со списком звонков
+ */
+export const getCallsByLeadId = async (clientId, leadId) => {
+  try {
+    const url = new URL(`${API_BASE_URL}/calls/list`);
+    url.searchParams.append("client_id", clientId);
+        url.searchParams.append("lead_id", leadId);
+
+
+
+    console.log(`Запрос звонков для сделки ${leadId}: ${url.toString()}`);
+
+    const response = await fetch(url.toString(), {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Произошла ошибка при получении звонков по сделке");
+    }
+
+    return {
+      success: data.success,
+      calls: data.data?.calls || [],
+      message: data.message,
+    };
+  } catch (error) {
+    console.error(`Ошибка при загрузке звонков для сделки ${leadId}:`, error);
+    return {
+      success: false,
+      calls: [],
+      message: error.message || "Неизвестная ошибка сети",
+    };
+  }
+};
+
+/**
+ * Получение контакта из сделки
+ * @deprecated Используйте getCallsByLeadId для получения данных напрямую из нашей БД
+ * @param {string} clientId - ID клиента AmoCRM
+ * @param {number} leadId - ID сделки
+ * @returns {Promise} - Ответ от API
+ */
 export const getLeadContact = async (clientId, leadId) => {
   try {
     const response = await fetch(`${API_BASE_URL}/amocrm/lead/contact`, {
@@ -254,6 +278,7 @@ export const getLeadContact = async (clientId, leadId) => {
 
     return data;
   } catch (error) {
+        console.warn("Вызов устаревшей функции getLeadContact. Используйте getCallsByLeadId.");
     console.error("Error fetching lead contact:", error);
     throw error;
   }
@@ -264,6 +289,7 @@ export const getLeadContact = async (clientId, leadId) => {
  * @deprecated Используйте getLeadsFromCalls
  */
 export const getContactCalls = async (clientId, contactId) => {
+  console.warn("Вызов устаревшей функции getContactCalls. Используйте getCallsByLeadId.");
   console.warn("Метод getContactCalls устарел. Используйте getLeadsFromCalls");
   try {
     const response = await fetch(`${API_BASE_URL}/amocrm/contact/calls`, {
@@ -385,6 +411,15 @@ export const downloadCall = (clientId, noteId, contactId) => {
  */
 export const downloadTranscription = (filename) => {
   return `${API_BASE_URL}/transcriptions/${filename}/download`;
+};
+
+/**
+ * Получить URL для скачивания записи звонка
+ * @param {string} callId - ID звонка (MongoDB _id)
+ * @returns {string} - URL для скачивания
+ */
+export const getCallRecordingDownloadUrl = (callId) => {
+  return `${API_BASE_URL}/calls/download/${callId}`;
 };
 
 /**
@@ -815,8 +850,29 @@ export const analyzeCallById = async (callId) => {
  * @param {object} reportData - Данные для генерации отчёта (start_date, end_date, clinic_id)
  * @returns {Promise} - Ответ от API
  */
+// Помощник для форматирования даты из YYYY-MM-DD в DD.MM.YYYY
+const formatDateForAPI = (dateStr) => {
+  if (!dateStr || typeof dateStr !== 'string') return "";
+  const [year, month, day] = dateStr.split("-");
+  if (!year || !month || !day) return dateStr; // Возвращаем как есть, если формат не YYYY-MM-DD
+  return `${day}.${month}.${year}`;
+};
+
 export const generateCallReportNew = async (reportData) => {
   try {
+    // 1. Форматируем и очищаем данные для payload
+    const payload = {
+      start_date: formatDateForAPI(reportData.start_date),
+      end_date: formatDateForAPI(reportData.end_date),
+    };
+
+    // 2. Добавляем clinic_id только если он предоставлен (не пустая строка, не null, не undefined)
+    if (reportData.clinic_id) {
+      payload.clinic_id = reportData.clinic_id;
+    }
+
+    console.log('Итоговый payload для отправки:', payload);
+
     const response = await fetch(
       `${API_BASE_URL}/reports/generate_call_report`,
       {
@@ -825,24 +881,36 @@ export const generateCallReportNew = async (reportData) => {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify({
-          start_date: reportData.start_date,
-          end_date: reportData.end_date,
-          clinic_id: reportData.clinic_id,
-        }),
+        body: JSON.stringify(payload),
       }
     );
 
-    const data = await response.json();
+    // 3. Детально логируем ответ
+    const responseText = await response.text();
+    console.log(`Статус ответа: ${response.status} ${response.statusText}`);
+    console.log('Сырой ответ от сервера:', responseText);
 
     if (!response.ok) {
-      throw new Error(data.message || "Произошла ошибка при генерации отчёта");
+      let errorData;
+      try {
+        // Пытаемся распарсить ошибку как JSON
+        errorData = JSON.parse(responseText);
+      } catch (e) {
+        // Если тело ответа не JSON, используем сам текст как сообщение об ошибке
+        throw new Error(responseText || "Произошла неизвестная ошибка при генерации отчёта");
+      }
+      // Используем поле detail (от FastAPI) или message
+      throw new Error(errorData.detail || errorData.message || "Произошла ошибка при генерации отчёта");
     }
 
-    console.log("Ответ от API:", data);
+    // Если ответ успешный, парсим его как JSON
+    const data = JSON.parse(responseText);
+    console.log("Успешный ответ от API:", data);
     return data;
+
   } catch (error) {
-    console.error("Error generating call report:", error);
+    // Логируем финальную ошибку, которая будет показана пользователю
+    console.error("Error in generateCallReportNew:", error.message);
     throw error;
   }
 };
@@ -863,10 +931,18 @@ export const downloadCallReportByFilename = (filename) => {
  * @param {string} clinicId - ID клиники
  * @returns {Promise} - Промис с именем файла для скачивания
  */
+const formatDateForApi = (dateString) => {
+  if (!dateString || !/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    return dateString; // Возвращаем как есть, если формат не YYYY-MM-DD или пустой
+  }
+  const [year, month, day] = dateString.split('-');
+  return `${day}.${month}.${year}`;
+};
+
 export const downloadExcelReport = async (startDate, endDate, clinicId) => {
   const queryParams = new URLSearchParams();
-  if (startDate) queryParams.append("start_date", startDate);
-  if (endDate) queryParams.append("end_date", endDate);
+  if (startDate) queryParams.append("start_date", formatDateForApi(startDate));
+  if (endDate) queryParams.append("end_date", formatDateForApi(endDate));
   if (clinicId) queryParams.append("clinic_id", clinicId);
 
   try {
@@ -900,6 +976,7 @@ export const downloadExcelReport = async (startDate, endDate, clinicId) => {
  * @returns {string} - URL для скачивания файла
  */
 export const downloadExcelReportByFilename = (filename) => {
+  // Восстановлен правильный URL для скачивания отчета
   return `${API_BASE_URL}/call/reports/${filename}/download`;
 };
 
