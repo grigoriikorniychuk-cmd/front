@@ -10,8 +10,10 @@ import TokenRefresher from "./TokenRefresher";
 import SearchPage from "./pages/search-page/SearchPage";
 import { ReportsPage } from "./pages/reports-page/ReportsPage";
 import Navigation from "./widgets/navigation/Navigation";
-import DashboardPage from "./pages/dashboard-page/DashboardPage"; // Импорт новой страницы
+import DashboardPage from "./pages/dashboard-page/DashboardPage";
 import DatalensPage from "./pages/datalens-page/DatalensPage";
+import LoginPage from "./pages/login-page/LoginPage";
+import PrivateRoute from "./shared/auth/PrivateRoute";
 // Логотип находится в папке public и доступен напрямую
 
 // Основной компонент приложения
@@ -34,10 +36,13 @@ const App = () => {
           <Routes>
             <Route path="/" element={<SearchPage />} />
             <Route path="/reports" element={<ReportsPage />} />
-            <Route path="/register-clinic" element={<ClinicRegistration />} />
             <Route path="/refresh-token" element={<TokenRefresher />} />
-            <Route path="/dashboard" element={<DashboardPage />} /> {/* Новый маршрут */}
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/datalens" element={<DatalensPage />} />
+            <Route path="/admin" element={<LoginPage />} />
+            <Route element={<PrivateRoute />}>
+              <Route path="/admin/register-clinic" element={<ClinicRegistration />} />
+            </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>

@@ -31,16 +31,7 @@ export const Navigation = () => {
           >
             Отчеты
           </Link>
-          <Link
-            to="/register-clinic"
-            className={`text-sm font-medium ${
-              isActive("/register-clinic")
-                ? "text-white"
-                : "text-gray-300 hover:text-white"
-            }`}
-          >
-            Регистрация клиники
-          </Link>
+
           {/* <Link
             to="/dashboard"
             className={`text-sm font-medium ${
@@ -102,16 +93,7 @@ export const Navigation = () => {
           >
             Поиск по сделкам
           </Link>
-          <Link
-            to="/register-clinic"
-            className={`text-sm font-medium transition-colors ${
-              isActive('/register-clinic') 
-                ? 'text-white' 
-                : 'text-gray-300 hover:text-white'
-            }`}
-          >
-            Регистрация клиники
-          </Link>
+
           <Link
             to="/refresh-token"
             className={`text-sm font-medium transition-colors ${
@@ -154,17 +136,7 @@ export const Navigation = () => {
             >
               Отчеты
             </Link>
-            <Link
-              to="/register-clinic"
-              className={`block px-4 py-2 text-sm font-medium ${
-                isActive("/register-clinic")
-                  ? "text-white"
-                  : "text-gray-300 hover:text-white"
-              }`}
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Регистрация клиники
-            </Link>
+
             {/* <Link
               to="/dashboard"
               className={`block px-4 py-2 text-sm font-medium ${

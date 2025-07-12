@@ -12,6 +12,7 @@ const ClinicRegistration = () => {
     auth_code: "",
     amocrm_pipeline_id: "",
     monthly_limit: 100,
+    datalens_dashboard_url: "",
   });
 
   // Состояние для отслеживания процесса отправки и результатов
@@ -232,6 +233,25 @@ const ClinicRegistration = () => {
                   value={formData.monthly_limit}
                   onChange={handleNumberChange}
                   placeholder="Месячный лимит обработки звонков"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                />
+              </div>
+
+              {/* Datalens Dashboard URL */}
+              <div>
+                <label
+                  htmlFor="datalens_dashboard_url"
+                  className="block text-sm font-medium text-gray-300 mb-2"
+                >
+                  URL дашборда Datalens
+                </label>
+                <input
+                  id="datalens_dashboard_url"
+                  name="datalens_dashboard_url"
+                  type="text"
+                  value={formData.datalens_dashboard_url}
+                  onChange={handleChange}
+                  placeholder="URL дашборда Datalens"
                   className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
                 />
               </div>
