@@ -486,6 +486,28 @@ export const refreshClinicToken = async (
  * @param {object} clinicData - Данные клиники для регистрации
  * @returns {Promise} - Ответ от API
  */
+/**
+ * Получение URL дашборда Datalens для клиники
+ * @param {string} clinicId - ID клиники
+ * @returns {Promise<string>} - URL дашборда
+ */
+export const getDatalensUrl = async (clinicId) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/admin/clinics/${clinicId}/datalens-url`);
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Ошибка при получении URL дашборда");
+    }
+
+    return result.data.datalens_dashboard_url;
+  } catch (error) {
+    console.error("Error fetching Datalens URL:", error);
+    throw error;
+  }
+};
+
 export const registerClinic = async (clinicData) => {
   try {
     const response = await fetch(`${API_BASE_URL}/admin/clinics`, {

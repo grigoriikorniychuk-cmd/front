@@ -1,14 +1,31 @@
 import React, { useState } from 'react';
+import { getDatalensUrl } from '../../api';
 
 const DatalensPage = () => {
   const [clinicId, setClinicId] = useState('');
   const [message, setMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleNavigate = () => {
-    if (clinicId === '906c06fb-1844-4892-9dc6-6a4e30129fdf') {
-      window.location.href = 'https://datalens.yandex/n8mbqubjtr2g8';
-    } else {
-      setMessage('У Вас нет доступа к дашборду!');
+  const handleNavigate = async () => {
+    if (!clinicId) {
+      setMessage('Пожалуйста, введите Clinic ID.');
+      return;
+    }
+
+    setIsLoading(true);
+    setMessage('');
+
+    try {
+      const url = await getDatalensUrl(clinicId);
+      if (url) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      } else {
+        setMessage('URL для дашборда не найден.');
+      }
+    } catch (error) {
+      setMessage(error.message || 'Произошла ошибка. Проверьте Clinic ID и попробуйте снова.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -43,9 +60,10 @@ const DatalensPage = () => {
         <div className="mt-8">
           <button
             onClick={handleNavigate}
-            className="gradient-button text-white font-medium py-3 px-6 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-200 w-full md:w-auto"
+            disabled={isLoading}
+            className="gradient-button text-white font-medium py-3 px-6 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-200 w-full md:w-auto disabled:opacity-50"
           >
-            Перейти к дашборду
+            {isLoading ? 'Загрузка...' : 'Перейти к дашборду'}
           </button>
         </div>
 
