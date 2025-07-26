@@ -20,18 +20,14 @@ import PrivateRoute from "./shared/auth/PrivateRoute";
 const App = () => {
   return (
     <Router>
-      <div className="min-h-screen bg-gray-900 text-gray-100">
+                  <div className="min-h-screen bg-white text-gray-800">
         <div className="max-w-6xl mx-auto p-6">
-          <div className="flex justify-between items-center mb-8">
-            <div>
-              <div className="mb-1">
-                <img src="/logo.svg" alt="MedAI ClientAPP Logo" className="h-20" />
-              </div>
-              <p className="text-gray-400">Современная платформа для медицинских учреждений</p>
+          <header className="app-header">
+            <div className="logo-container">
+              <img src="/1.svg" alt="MedAI ClientAPP Logo" className="h-12" />
             </div>
-          </div>
-
-          <Navigation />
+            <Navigation />
+          </header>
 
           <Routes>
             <Route path="/" element={<SearchPage />} />

@@ -5,7 +5,8 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #0f1218;
+  background-color: #f8f9fa; /* Светлый фон */
+  color: #212529; /* Основной цвет текста */
 }
 
 code {
@@ -15,7 +16,7 @@ code {
 
 /* Градиентный баннер в стиле PlanetScale */
 .gradient-banner {
-  background: linear-gradient(90deg, #e94057 0%, #8a2be2 50%, #f27121 100%);
+  background: #007bff;
   padding: 0.5rem 1rem;
   border-radius: 0 0 12px 12px;
   margin-bottom: 2rem;
@@ -28,15 +29,13 @@ code {
 
 /* Градиентный текст */
 .gradient-text {
-  background: linear-gradient(90deg, #8a2be2 0%, #e94057 50%, #f27121 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #007bff; /* Синий цвет для заголовков */
   display: inline;
 }
 
 /* Стили для кнопок */
 .gradient-button {
-  background: linear-gradient(90deg, #e94057 0%, #8a2be2 100%);
+  background-color: #007bff; /* Синий цвет для кнопок */
   border: none;
   color: white;
   padding: 0.5rem 1.5rem;
@@ -48,7 +47,7 @@ code {
 .gradient-button:hover {
   opacity: 0.9;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(138, 43, 226, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3); /* Синяя тень */
 }
 
 /* Стили для карточек */
@@ -56,9 +55,29 @@ code {
   transition: all 0.3s;
   border-radius: 12px;
   overflow: hidden;
+  background-color: white;
+  border: 1px solid #e2e8f0;
 }
 
 .card-hover:hover {
   transform: translateY(-4px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+input[type="text"],
+input[type="date"],
+input[type="password"] {
+  background-color: #fff !important;
+  border: 1px solid #ced4da !important;
+  color: #495057 !important;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background-color: #1a202c; /* Темный фон хедера */
+  border-radius: 12px;
+  margin-bottom: 2rem;
 }

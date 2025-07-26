@@ -93,25 +93,20 @@ export const SearchPage = () => {
   return (
     <div className="py-6">
       <div className="text-center mb-12">
-        <h1 className="text-5xl font-bold mb-4">
-          Это <span className="gradient-text">AI Платформа</span>
-          <br />
-          Для <span className="gradient-text">Мед Клиник</span>
+        <h1 className="text-4xl font-bold mb-4">
+          Cистема <span className="gradient-text">анализа звонков</span> для стоматологических клиник, <br />разработанная на базе <span className="gradient-text">искусственного интеллекта</span>
         </h1>
-        <p className="text-gray-400 text-xl mb-8">
-          Современная медицинская информационная система
-        </p>
       </div>
 
       {/* Форма поиска */}
-      <div className="max-w-xl mx-auto bg-gray-800 p-8 rounded-lg shadow-lg mb-12">
+      <div className="max-w-xl mx-auto bg-white p-8 rounded-lg shadow-lg mb-12 border border-gray-200">
         <h2 className="text-2xl font-semibold mb-6">Поиск по сделкам</h2>
         <SearchForm onSearch={handleSearch} loading={loading} />
       </div>
 
       {/* Сообщение об ошибке API */}
       {apiError && (
-        <div className="mb-6 bg-red-900 text-white p-4 rounded-md">
+        <div className="mb-6 bg-red-100 text-red-800 p-4 rounded-md">
           <p className="font-bold">Ошибка API:</p>
           <p>{apiError}</p>
           <p className="text-sm mt-2 text-red-200">
@@ -138,7 +133,7 @@ export const SearchPage = () => {
         ) : (
           !loading &&
           !apiError && (
-            <div className="text-center py-10 bg-gray-800 rounded-lg">
+            <div className="text-center py-10 bg-gray-100 rounded-lg">
               <p className="text-gray-400">Нет данных для отображения</p>
               <p className="text-gray-500 text-sm mt-2">
                 Введите Client ID и выберите дату для получения сделок
