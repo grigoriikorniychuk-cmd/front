@@ -52,7 +52,7 @@ const DatalensPage = () => {
               value={clinicId}
               onChange={(e) => setClinicId(e.target.value)}
               placeholder="Введите ваш Clinic ID"
-              className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+              className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
             />
           </div>
         </div>
@@ -61,7 +61,7 @@ const DatalensPage = () => {
           <button
             onClick={handleNavigate}
             disabled={isLoading}
-            className="gradient-button text-gray-800 font-medium py-3 px-6 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-200 w-full md:w-auto disabled:opacity-50"
+            className="gradient-button text-gray-800 font-medium py-3 px-6 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 w-full md:w-auto disabled:opacity-50"
           >
             {isLoading ? 'Загрузка...' : 'Перейти к дашборду'}
           </button>

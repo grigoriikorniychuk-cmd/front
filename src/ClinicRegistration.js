@@ -69,7 +69,7 @@ const ClinicRegistration = () => {
         </p>
       </div>
 
-      <div className="max-w-4xl mx-auto bg-gray-800 p-8 rounded-lg shadow-lg border border-gray-700 mb-8">
+      <div className="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-lg border border-gray-300 mb-8">
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               {/* Название клиники */}
@@ -88,7 +88,7 @@ const ClinicRegistration = () => {
                   onChange={handleChange}
                   required
                   placeholder="Название клиники"
-                  className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                  className="w-full bg-white border border-gray-300 rounded-md p-2.5 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
                 />
               </div>
 
@@ -109,7 +109,7 @@ const ClinicRegistration = () => {
                     onChange={handleChange}
                     required
                     placeholder="example"
-                    className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                    className="w-full bg-white border border-gray-300 rounded-md p-2.5 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
                   />
                   <span className="ml-2 text-gray-400">.amocrm.ru</span>
                 </div>
@@ -131,7 +131,7 @@ const ClinicRegistration = () => {
                   onChange={handleChange}
                   required
                   placeholder="Client ID из настроек интеграции"
-                  className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                  className="w-full bg-white border border-gray-300 rounded-md p-2.5 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
                 />
               </div>
 
@@ -151,7 +151,7 @@ const ClinicRegistration = () => {
                   onChange={handleChange}
                   required
                   placeholder="Client Secret из настроек интеграции"
-                  className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                  className="w-full bg-white border border-gray-300 rounded-md p-2.5 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
                 />
               </div>
 
@@ -171,7 +171,7 @@ const ClinicRegistration = () => {
                   onChange={handleChange}
                   required
                   placeholder="https://example.com/oauth"
-                  className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                  className="w-full bg-white border border-gray-300 rounded-md p-2.5 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
                 />
               </div>
 
@@ -191,7 +191,7 @@ const ClinicRegistration = () => {
                   onChange={handleChange}
                   required
                   placeholder="Код авторизации из AmoCRM"
-                  className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                  className="w-full bg-white border border-gray-300 rounded-md p-2.5 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
                 />
                 <p className="text-xs text-gray-400 mt-1">
                   Код должен быть получен в процессе OAuth-авторизации
@@ -213,7 +213,7 @@ const ClinicRegistration = () => {
                   value={formData.amocrm_pipeline_id}
                   onChange={handleChange}
                   placeholder="ID воронки для работы (опционально)"
-                  className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                  className="w-full bg-white border border-gray-300 rounded-md p-2.5 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
                 />
               </div>
 
@@ -233,7 +233,7 @@ const ClinicRegistration = () => {
                   value={formData.monthly_limit}
                   onChange={handleNumberChange}
                   placeholder="Месячный лимит обработки звонков"
-                  className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                  className="w-full bg-white border border-gray-300 rounded-md p-2.5 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
                 />
               </div>
 
@@ -252,7 +252,7 @@ const ClinicRegistration = () => {
                   value={formData.datalens_dashboard_url}
                   onChange={handleChange}
                   placeholder="URL дашборда Datalens"
-                  className="w-full bg-gray-800 border border-gray-700 rounded-md p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                  className="w-full bg-white border border-gray-300 rounded-md p-2.5 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
                 />
               </div>
             </div>
@@ -262,7 +262,7 @@ const ClinicRegistration = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="gradient-button text-white font-medium py-3 px-6 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-200 disabled:opacity-50 w-full md:w-auto"
+                className="gradient-button text-gray-900 font-medium py-3 px-6 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 disabled:opacity-50 w-full md:w-auto"
               >
                 {isSubmitting ? "Регистрация..." : "Зарегистрировать клинику"}
               </button>
@@ -271,7 +271,7 @@ const ClinicRegistration = () => {
 
           {/* Результат отправки */}
           {submitResult && (
-            <div className="mt-6 p-4 bg-green-900 text-white rounded-md">
+            <div className="mt-6 p-4 bg-green-900 text-gray-900 rounded-md">
               <h3 className="font-medium text-lg mb-2">
                 Клиника успешно зарегистрирована!
               </h3>
@@ -283,7 +283,7 @@ const ClinicRegistration = () => {
               {submitResult.data?.clinic_id && (
                 <p className="mt-2">
                   ID клиники:{" "}
-                  <code className="bg-gray-800 px-2 py-1 rounded">
+                  <code className="bg-white px-2 py-1 rounded">
                     {submitResult.data.clinic_id}
                   </code>
                 </p>
@@ -293,7 +293,7 @@ const ClinicRegistration = () => {
 
           {/* Ошибка отправки */}
           {submitError && (
-            <div className="mt-6 p-4 bg-red-900 text-white rounded-md">
+            <div className="mt-6 p-4 bg-red-900 text-gray-900 rounded-md">
               <h3 className="font-medium text-lg mb-2">
                 Ошибка при регистрации
               </h3>
@@ -314,7 +314,7 @@ const ClinicRegistration = () => {
               <li>
                 <strong>Поддомен AmoCRM</strong> - указывается только поддомен
                 без домена, например:{" "}
-                <code className="bg-gray-800 px-1 rounded">example</code> из
+                <code className="bg-white px-1 rounded">example</code> из
                 example.amocrm.ru
               </li>
               <li>

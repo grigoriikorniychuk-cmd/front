@@ -127,7 +127,7 @@ export const ReportsPage = () => {
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 required
-                className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
               />
             </div>
 
@@ -142,7 +142,7 @@ export const ReportsPage = () => {
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
                 required
-                className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
               />
             </div>
 
@@ -158,7 +158,7 @@ export const ReportsPage = () => {
                 value={clinicId}
                 onChange={(e) => setClinicId(e.target.value)}
                 placeholder={clientId || "ID клиники"}
-                className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
               />
             </div>
 
@@ -174,7 +174,7 @@ export const ReportsPage = () => {
                 value={adminIds}
                 onChange={(e) => setAdminIds(e.target.value)}
                 placeholder="ID администраторов"
-                className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
               />
             </div>
           </div>
@@ -184,7 +184,7 @@ export const ReportsPage = () => {
             <button
               type="submit"
               disabled={loading}
-              className="gradient-button text-gray-800 font-medium py-3 px-8 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-200 w-full md:w-auto"
+              className="gradient-button text-gray-800 font-medium py-3 px-8 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 w-full md:w-auto"
             >
               {loading ? (
                 <span className="flex items-center justify-center">

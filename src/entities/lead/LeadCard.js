@@ -110,28 +110,28 @@ export const LeadCard = ({ lead, clientId, initialCalls = [] }) => {
   };
 
   return (
-    <div className="bg-gray-800/50 p-5 rounded-xl shadow-lg border border-gray-700/50">
+    <div className="bg-white p-5 rounded-xl shadow-lg border border-gray-200">
       <div className="flex justify-between items-start">
         <div>
-          <h3 className="text-lg font-bold text-white">{lead.name}</h3>
-          <p className="text-sm text-gray-400">ID: {lead.id}</p>
+          <h3 className="text-lg font-bold text-gray-900">{lead.name}</h3>
+          <p className="text-sm text-gray-500">ID: {lead.id}</p>
         </div>
 
       </div>
 
-      <div className="mt-4 pt-4 border-t border-gray-700/50 text-sm">
+      <div className="mt-4 pt-4 border-t border-gray-200 text-sm">
         <div className="space-y-2">
           <p className="flex items-center">
-            <span className="text-gray-400 min-w-[120px]">Создана:</span>
-            <span className="text-white">{lead.created_date}</span>
+            <span className="text-gray-500 min-w-[120px]">Создана:</span>
+            <span className="text-gray-900">{lead.created_date}</span>
           </p>
           <p className="flex items-center">
-            <span className="text-gray-400 min-w-[120px]">Ответственный:</span>
-            <span className="text-white">{lead.administrator || "Не указан"}</span>
+            <span className="text-gray-500 min-w-[120px]">Ответственный:</span>
+            <span className="text-gray-900">{lead.administrator || "Не указан"}</span>
           </p>
         </div>
 
-        <div className="mt-6 pt-4 border-t border-gray-700">
+        <div className="mt-6 pt-4 border-t border-gray-200">
           {lead.calls_count > 0 && (
             <div className="mt-4">
               <button
@@ -145,7 +145,7 @@ export const LeadCard = ({ lead, clientId, initialCalls = [] }) => {
 
           {showCalls && (
             <div className="mt-4">
-              <h4 className="text-sm font-medium text-purple-400 mb-3">
+              <h4 className="text-sm font-medium text-blue-600 mb-3">
                 История звонков:
               </h4>
 
@@ -157,22 +157,22 @@ export const LeadCard = ({ lead, clientId, initialCalls = [] }) => {
                     return (
                       <li
                         key={call._id}
-                        className="p-3 bg-gray-900/50 rounded-lg border border-gray-700"
+                        className="p-3 bg-gray-50 rounded-lg border border-gray-200"
                       >
                         <div className="flex justify-between items-start">
                           <div>
-                            <p className="text-sm font-medium text-white">
+                            <p className="text-sm font-medium text-gray-900">
                               Телефон: {cleanPhoneNumber(call.phone)}
                             </p>
-                            <p className="text-xs text-gray-400 mt-1">
+                            <p className="text-xs text-gray-500 mt-1">
                               {formatCallDate(call.created_at)}
                             </p>
                           </div>
                           <span
                             className={`text-xs font-semibold px-2 py-1 rounded-full ${
                               call.direction === "inbound"
-                                ? "bg-blue-900 text-blue-300"
-                                : "bg-green-900 text-green-300"
+                                ? "bg-blue-100 text-blue-800"
+                                : "bg-green-100 text-green-800"
                             }`}
                           >
                             {call.direction === "inbound"
@@ -214,7 +214,7 @@ export const LeadCard = ({ lead, clientId, initialCalls = [] }) => {
                             <button
                               onClick={() => handleTranscribeCall(call.id)}
                               disabled={transcribing[call.id]}
-                              className="px-4 py-2 bg-gradient-to-r from-pink-500 to-purple-600 text-white font-semibold rounded-lg shadow-md hover:from-pink-600 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50 transition-all duration-300 w-full flex items-center justify-center"
+                              className="gradient-button text-white font-semibold rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 transition-all duration-300 w-full flex items-center justify-center"
                             >
                               {transcribing[call.id] ? (
                                 <>
