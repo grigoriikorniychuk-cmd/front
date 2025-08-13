@@ -410,7 +410,46 @@ export const downloadCall = (clientId, noteId, contactId) => {
  * @returns {string} - URL для скачивания
  */
 export const downloadTranscription = (filename) => {
-  return `${API_BASE_URL}/transcriptions/${filename}/download`;
+  const safe = encodeURIComponent(filename || "");
+  return `${API_BASE_URL}/transcriptions/${safe}/download`;
+};
+
+/**
+ * Скачивание файла анализа
+ * @param {string} filename - Имя файла анализа
+ * @returns {string} - URL для скачивания
+ */
+export const downloadAnalysis = (filename) => {
+  const safe = encodeURIComponent(filename || "");
+  return `${API_BASE_URL}/analysis/${safe}/download`;
+};
+
+/**
+ * Тестовая транскрибация и анализ загруженного MP3
+ * @param {string} apiKey - API ключ для заголовка X-API-Key
+ * @param {File} file - MP3 файл
+ * @returns {Promise<object>} - Ответ сервера
+ */
+export const testTranscribeAndAnalyze = async (apiKey, file) => {
+  if (!file) throw new Error("Не выбран файл для загрузки");
+  const formData = new FormData();
+  // Совместимость с бэкендом: возможные имена поля — 'file' или 'audio'
+  formData.append("file", file);
+  formData.append("audio", file);
+
+  const response = await fetch(`${API_BASE_URL}/test/transcribe-and-analyze`, {
+    method: "POST",
+    headers: {
+      "X-API-Key": apiKey || "",
+    },
+    body: formData,
+  });
+
+  const data = await response.json().catch(() => ({ success: false, message: "Invalid JSON" }));
+  if (!response.ok || data.success === false) {
+    throw new Error(data.message || `Ошибка запроса (${response.status})`);
+  }
+  return data;
 };
 
 /**
@@ -834,7 +873,8 @@ export const downloadAndTranscribeCallById = async (
  * @returns {string} - URL для скачивания файла
  */
 export const downloadTranscriptionByFilename = (filename) => {
-  return `${API_BASE_URL}/transcriptions/${filename}/download`;
+  const safe = encodeURIComponent(filename || "");
+  return `${API_BASE_URL}/transcriptions/${safe}/download`;
 };
 
 /**
