@@ -9,6 +9,8 @@ export const Navigation = () => {
     return location.pathname === path;
   };
 
+  const isAdminPage = location.pathname.startsWith("/admin");
+
   return (
     <nav className="bg-gray-800 py-4 px-6 mb-8 rounded-lg">
       <div className="flex justify-between items-center">
@@ -48,6 +50,26 @@ export const Navigation = () => {
           >
             Даталенс
           </Link>
+          {isAdminPage && (
+            <>
+              <Link
+                to="/admin/register-clinic"
+                className={`text-sm font-medium ${
+                  isActive("/admin/register-clinic") ? "text-white" : "text-gray-300 hover:text-white"
+                }`}
+              >
+                Регистрация
+              </Link>
+              <Link
+                to="/admin/manage-clinic"
+                className={`text-sm font-medium ${
+                  isActive("/admin/manage-clinic") ? "text-white" : "text-gray-300 hover:text-white"
+                }`}
+              >
+                Управление
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile menu button */}
@@ -159,6 +181,28 @@ export const Navigation = () => {
             >
               Даталенс
             </Link>
+            {isAdminPage && (
+              <>
+                <Link
+                  to="/admin/register-clinic"
+                  className={`block px-4 py-2 text-sm font-medium ${
+                    isActive("/admin/register-clinic") ? "text-white" : "text-gray-300 hover:text-white"
+                  }`}
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  Регистрация
+                </Link>
+                <Link
+                  to="/admin/manage-clinic"
+                  className={`block px-4 py-2 text-sm font-medium ${
+                    isActive("/admin/manage-clinic") ? "text-white" : "text-gray-300 hover:text-white"
+                  }`}
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  Управление
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>

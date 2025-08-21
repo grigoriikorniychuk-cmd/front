@@ -15,6 +15,7 @@ import DatalensPage from "./pages/datalens-page/DatalensPage";
 import LoginPage from "./pages/login-page/LoginPage";
 import PrivateRoute from "./shared/auth/PrivateRoute";
 import TestTranscribePage from "./pages/test-transcribe-page/TestTranscribePage";
+import ClinicManagementPage from "./pages/ClinicManagementPage/ClinicManagementPage";
 // Логотип находится в папке public и доступен напрямую
 
 // Основной компонент приложения
@@ -40,6 +41,7 @@ const App = () => {
             <Route path="/admin" element={<LoginPage />} />
             <Route element={<PrivateRoute />}>
               <Route path="/admin/register-clinic" element={<ClinicRegistration />} />
+              <Route path="/admin/manage-clinic" element={<ClinicManagementPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

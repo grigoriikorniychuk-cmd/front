@@ -1,78 +1,100 @@
-import React, { useState } from 'react';
-import { getDatalensUrl } from '../../api';
+import React, { useState, useEffect } from 'react';
+import { getClinics } from '../../api';
 
 const DatalensPage = () => {
-  const [clinicId, setClinicId] = useState('');
+  const [clinics, setClinics] = useState([]);
+  const [selectedClinicId, setSelectedClinicId] = useState('');
+  const [dashboardUrl, setDashboardUrl] = useState('');
   const [message, setMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleNavigate = async () => {
-    if (!clinicId) {
-      setMessage('Пожалуйста, введите Clinic ID.');
-      return;
-    }
+  useEffect(() => {
+    const fetchClinics = async () => {
+      setIsLoading(true);
+      try {
+        const clinicsData = await getClinics();
+        setClinics(clinicsData || []);
+      } catch (error) {
+        setMessage(error.message || 'Ошибка при загрузке списка клиник.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    setIsLoading(true);
+    fetchClinics();
+  }, []);
+
+  const handleClinicChange = (e) => {
+    const clinicId = e.target.value;
+    setSelectedClinicId(clinicId);
     setMessage('');
 
-    try {
-      const url = await getDatalensUrl(clinicId);
-      if (url) {
-        window.open(url, '_blank', 'noopener,noreferrer');
+    if (clinicId) {
+      const selectedClinic = clinics.find(c => c.id === clinicId);
+      if (selectedClinic && selectedClinic.datalens_dashboard_url) {
+        setDashboardUrl(selectedClinic.datalens_dashboard_url);
       } else {
-        setMessage('URL для дашборда не найден.');
+        setDashboardUrl('');
+        setMessage('Для этой клиники дашборд еще не настроен.');
       }
-    } catch (error) {
-      setMessage(error.message || 'Произошла ошибка. Проверьте Clinic ID и попробуйте снова.');
-    } finally {
-      setIsLoading(false);
+    } else {
+      setDashboardUrl('');
     }
   };
 
   return (
-    <div className="py-6">
+    <div className="py-6 px-4">
       <div className="text-center mb-10">
         <h1 className="text-4xl font-bold mb-4">
-          Доступ к <span className="gradient-text">DataLens</span>
+          Аналитические дашборды <span className="gradient-text">DataLens</span>
         </h1>
         <p className="text-gray-500 text-xl max-w-2xl mx-auto">
-          Получите доступ к аналитическим дашбордам вашей клиники
+          Выберите клинику для просмотра её аналитического дашборда.
         </p>
       </div>
 
-      <div className="max-w-xl mx-auto bg-white p-8 rounded-lg shadow-lg border border-gray-200">
+      <div className="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-lg border border-gray-200 mb-8">
         <div className="grid grid-cols-1 gap-6">
           <div>
-            <label htmlFor="clinicId" className="block text-sm font-medium text-gray-600 mb-2">
-              Clinic ID
+            <label htmlFor="clinic-select" className="block text-sm font-medium text-gray-600 mb-2">
+              Выберите клинику
             </label>
-            <input
-              id="clinicId"
-              type="text"
-              value={clinicId}
-              onChange={(e) => setClinicId(e.target.value)}
-              placeholder="Введите ваш Clinic ID"
-              className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
-            />
+            <select
+              id="clinic-select"
+              value={selectedClinicId}
+              onChange={handleClinicChange}
+              disabled={isLoading}
+              className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors disabled:opacity-50"
+            >
+              <option value="">{isLoading ? 'Загрузка клиник...' : '-- Выберите клинику --'}</option>
+              {clinics.map(clinic => (
+                <option key={clinic.id} value={clinic.id}>
+                  {clinic.name}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
-
-        <div className="mt-8">
-          <button
-            onClick={handleNavigate}
-            disabled={isLoading}
-            className="gradient-button text-gray-800 font-medium py-3 px-6 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 w-full md:w-auto disabled:opacity-50"
-          >
-            {isLoading ? 'Загрузка...' : 'Перейти к дашборду'}
-          </button>
-        </div>
-
-        {message && (
-          <div className="mt-6 p-4 bg-red-100 text-gray-800 rounded-md">
-            <p>{message}</p>
-          </div>
-        )}
       </div>
+
+      {message && (
+        <div className="max-w-4xl mx-auto mt-6 p-4 bg-yellow-100 text-gray-800 rounded-md text-center">
+          <p>{message}</p>
+        </div>
+      )}
+
+      {dashboardUrl && (
+        <div className="max-w-full mx-auto mt-8">
+          <iframe
+            title="Datalens Dashboard"
+            src={dashboardUrl}
+            width="100%"
+            height="800px"
+            className="border-2 border-gray-200 rounded-lg shadow-lg"
+            allowFullScreen
+          ></iframe>
+        </div>
+      )}
     </div>
   );
 };

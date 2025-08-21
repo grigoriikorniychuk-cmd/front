@@ -519,30 +519,203 @@ export const refreshClinicToken = async (
     throw error;
   }
 };
-
 /**
- * Регистрация новой клиники
- * @param {object} clinicData - Данные клиники для регистрации
- * @returns {Promise} - Ответ от API
+ * Получение списка всех клиник
+ * @returns {Promise<Array>} - Список клиник
  */
 /**
- * Получение URL дашборда Datalens для клиники
- * @param {string} clinicId - ID клиники
- * @returns {Promise<string>} - URL дашборда
+ * Получение статистики звонков для клиники
+ * @param {string} clientId - ID клиента (клиники)
+ * @returns {Promise<object>} - Статистика звонков (количество, мин/макс даты)
  */
-export const getDatalensUrl = async (clinicId) => {
+export const getCallStatsForClinic = async (clientId) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/admin/clinics/${clinicId}/datalens-url`);
+    const url = new URL(`${API_BASE_URL}/calls/list`);
+    url.searchParams.append('client_id', clientId);
+    // Запрашиваем все звонки, можно поставить большой лимит, если API не отдает все по умолчанию
+    url.searchParams.append('limit', '100000'); 
 
+    const response = await fetch(url.toString());
     const result = await response.json();
 
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "Ошибка при получении URL дашборда");
+    if (!response.ok) {
+      throw new Error(result.detail || result.message || "Ошибка при получении звонков клиники");
     }
 
-    return result.data.datalens_dashboard_url;
+    const calls = result.data?.calls || [];
+    if (calls.length === 0) {
+      return { count: 0, from: null, to: null };
+    }
+
+    const dates = calls.map(call => new Date(call.created_date_for_filtering));
+    const minDate = new Date(Math.min.apply(null, dates));
+    const maxDate = new Date(Math.max.apply(null, dates));
+
+    const formatDate = (date) => {
+        const d = new Date(date);
+        let day = ('0' + d.getDate()).slice(-2);
+        let month = ('0' + (d.getMonth() + 1)).slice(-2);
+        let year = d.getFullYear();
+        return `${day}.${month}.${year}`;
+    }
+
+    return {
+      count: calls.length,
+      from: formatDate(minDate),
+      to: formatDate(maxDate),
+    };
+
   } catch (error) {
-    console.error("Error fetching Datalens URL:", error);
+    console.error('Error fetching call stats for clinic:', error);
+    throw error;
+  }
+};
+
+export const getClinics = async () => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/admin/clinics`);
+    const result = await response.json();
+    if (!response.ok) {
+      const errorMessage = result.message || result.detail || "Ошибка при получении списка клиник";
+      throw new Error(errorMessage);
+    }
+    // Бэкенд возвращает массив клиник в корне ответа
+    return result;
+  } catch (error) {
+    console.error("Error fetching clinics:", error);
+    throw error;
+  }
+};
+
+/**
+ * Синхронизация звонков и транскрипция для клиники
+ * @param {string} clientId - ID клиента (клиники)
+ * @param {string} startDate - Начальная дата в формате DD.MM.YYYY
+ * @param {string} endDate - Конечная дата в формате DD.MM.YYYY
+ * @returns {Promise<object>} - Результат синхронизации и транскрипции
+ */
+export const syncAndTranscribeClinicData = async (clientId, startDate, endDate) => {
+  try {
+    // Шаг 1: Синхронизация звонков
+    const syncUrl = new URL(`${API_BASE_URL}/calls-parallel-bulk/sync-by-date-range`);
+    syncUrl.searchParams.append('start_date_str', startDate);
+    syncUrl.searchParams.append('end_date_str', endDate);
+    syncUrl.searchParams.append('client_id', clientId);
+    
+    const syncResponse = await fetch(syncUrl.toString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+    
+    if (!syncResponse.ok) {
+      const syncResult = await syncResponse.json();
+      throw new Error(syncResult.detail || syncResult.message || "Ошибка при синхронизации звонков");
+    }
+
+    // Шаг 2: Транскрипция звонков
+    const transcribeUrl = new URL(`${API_BASE_URL}/calls/transcribe-by-date-range`);
+    transcribeUrl.searchParams.append('start_date_str', startDate);
+    transcribeUrl.searchParams.append('end_date_str', endDate);
+    transcribeUrl.searchParams.append('client_id', clientId);
+    
+    const transcribeResponse = await fetch(transcribeUrl.toString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    const transcribeResult = await transcribeResponse.json();
+    if (!transcribeResponse.ok) {
+      throw new Error(transcribeResult.detail || transcribeResult.message || "Ошибка при транскрипции звонков");
+    }
+    
+    return transcribeResult;
+  } catch (error) {
+    console.error('Error syncing and transcribing clinic data:', error);
+    throw error;
+  }
+};
+
+/**
+ * Анализ звонков для клиники
+ * @param {string} clientId - ID клиента (клиники)
+ * @param {string} startDate - Начальная дата в формате DD.MM.YYYY
+ * @param {string} endDate - Конечная дата в формате DD.MM.YYYY
+ * @returns {Promise<object>} - Результат анализа
+ */
+export const analyzeClinicData = async (clientId, startDate, endDate) => {
+  try {
+    // Шаг 1: Анализ звонков
+    const analyzeUrl = new URL('https://api.mlab-electronics.ru/analyze-by-date-range');
+    analyzeUrl.searchParams.append('start_date_str', startDate);
+    analyzeUrl.searchParams.append('end_date_str', endDate);
+    analyzeUrl.searchParams.append('client_id', clientId);
+    analyzeUrl.searchParams.append('force_analyze', 'false');
+    
+    const analyzeResponse = await fetch(analyzeUrl.toString(), {
+      method: 'POST',
+      mode: 'cors', // Добавлено для решения проблем с CORS
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!analyzeResponse.ok) {
+      const analyzeResult = await analyzeResponse.json();
+      throw new Error(analyzeResult.detail || analyzeResult.message || "Ошибка при анализе звонков");
+    }
+
+    // Шаг 2: Анализ рекомендаций
+    const recommendationsUrl = new URL('https://api.mlab-electronics.ru/api/recommendations/analyze-by-date-range');
+    recommendationsUrl.searchParams.append('start_date_str', startDate);
+    recommendationsUrl.searchParams.append('end_date_str', endDate);
+    recommendationsUrl.searchParams.append('client_id', clientId);
+    
+    const recommendationsResponse = await fetch(recommendationsUrl.toString(), {
+      method: 'POST',
+      mode: 'cors', // Добавлено для решения проблем с CORS
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    const recommendationsResult = await recommendationsResponse.json();
+    if (!recommendationsResponse.ok) {
+      throw new Error(recommendationsResult.detail || recommendationsResult.message || "Ошибка при анализе рекомендаций");
+    }
+    
+    return recommendationsResult;
+  } catch (error) {
+    console.error('Error analyzing clinic data:', error);
+    throw error;
+  }
+};
+
+/**
+ * Обновление URL дашборда Datalens для клиники
+ * @param {string} clinicId - ID клиники
+ * @param {string} datalensUrl - Новый URL
+ * @returns {Promise<object>} - Результат операции
+ */
+export const updateDatalensUrl = async (clinicId, datalensUrl) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/admin/clinics/${clinicId}/datalens-url`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ datalens_dashboard_url: datalensUrl }),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.message || "Ошибка при обновлении URL дашборда");
+    }
+    return result;
+  } catch (error) {
+    console.error('Error updating Datalens URL:', error);
     throw error;
   }
 };

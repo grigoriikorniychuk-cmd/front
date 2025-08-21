@@ -12,7 +12,6 @@ const ClinicRegistration = () => {
     auth_code: "",
     amocrm_pipeline_id: "",
     monthly_limit: 100,
-    datalens_dashboard_url: "",
   });
 
   // Состояние для отслеживания процесса отправки и результатов
@@ -237,24 +236,6 @@ const ClinicRegistration = () => {
                 />
               </div>
 
-              {/* Datalens Dashboard URL */}
-              <div>
-                <label
-                  htmlFor="datalens_dashboard_url"
-                  className="block text-sm font-medium text-gray-300 mb-2"
-                >
-                  URL дашборда Datalens
-                </label>
-                <input
-                  id="datalens_dashboard_url"
-                  name="datalens_dashboard_url"
-                  type="text"
-                  value={formData.datalens_dashboard_url}
-                  onChange={handleChange}
-                  placeholder="URL дашборда Datalens"
-                  className="w-full bg-white border border-gray-300 rounded-md p-2.5 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors"
-                />
-              </div>
             </div>
 
             {/* Кнопка отправки */}
@@ -280,11 +261,11 @@ const ClinicRegistration = () => {
                 <strong>{submitResult.data?.name || formData.name}</strong>{" "}
                 успешно зарегистрирована в системе.
               </p>
-              {submitResult.data?.clinic_id && (
+              {submitResult.data?.client_id && (
                 <p className="mt-2">
-                  ID клиники:{" "}
+                  Client ID:{" "}
                   <code className="bg-white px-2 py-1 rounded">
-                    {submitResult.data.clinic_id}
+                    {submitResult.data.client_id}
                   </code>
                 </p>
               )}
