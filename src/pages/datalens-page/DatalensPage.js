@@ -1,44 +1,40 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { getClinics } from '../../api';
 
 const DatalensPage = () => {
-  const [clinics, setClinics] = useState([]);
-  const [selectedClinicId, setSelectedClinicId] = useState('');
+  const [clientId, setClientId] = useState('');
   const [dashboardUrl, setDashboardUrl] = useState('');
   const [message, setMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    const fetchClinics = async () => {
-      setIsLoading(true);
-      try {
-        const clinicsData = await getClinics();
-        setClinics(clinicsData || []);
-      } catch (error) {
-        setMessage(error.message || 'Ошибка при загрузке списка клиник.');
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  const handleShowDashboard = async (e) => {
+    e.preventDefault();
+    if (!clientId) {
+      setMessage('Введите Client ID клиники.');
+      return;
+    }
 
-    fetchClinics();
-  }, []);
-
-  const handleClinicChange = (e) => {
-    const clinicId = e.target.value;
-    setSelectedClinicId(clinicId);
+    setIsLoading(true);
+    setDashboardUrl('');
     setMessage('');
 
-    if (clinicId) {
-      const selectedClinic = clinics.find(c => c.id === clinicId);
-      if (selectedClinic && selectedClinic.datalens_dashboard_url) {
-        setDashboardUrl(selectedClinic.datalens_dashboard_url);
+    try {
+      const allClinics = await getClinics();
+      const foundClinic = allClinics.find(c => c.client_id === clientId);
+
+      if (foundClinic) {
+        if (foundClinic.datalens_dashboard_url) {
+          setDashboardUrl(foundClinic.datalens_dashboard_url);
+        } else {
+          setMessage('Для этой клиники дашборд еще не настроен.');
+        }
       } else {
-        setDashboardUrl('');
-        setMessage('Для этой клиники дашборд еще не настроен.');
+        setMessage('Клиника с таким Client ID не найдена.');
       }
-    } else {
-      setDashboardUrl('');
+    } catch (error) {
+      setMessage(error.message || 'Ошибка при поиске клиники.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -49,32 +45,35 @@ const DatalensPage = () => {
           Аналитические дашборды <span className="gradient-text">DataLens</span>
         </h1>
         <p className="text-gray-500 text-xl max-w-2xl mx-auto">
-          Выберите клинику для просмотра её аналитического дашборда.
+          Введите Client ID клиники для просмотра её аналитического дашборда.
         </p>
       </div>
 
       <div className="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-lg border border-gray-200 mb-8">
-        <div className="grid grid-cols-1 gap-6">
-          <div>
-            <label htmlFor="clinic-select" className="block text-sm font-medium text-gray-600 mb-2">
-              Выберите клинику
-            </label>
-            <select
-              id="clinic-select"
-              value={selectedClinicId}
-              onChange={handleClinicChange}
+        <form onSubmit={handleShowDashboard}>
+          <div className="grid grid-cols-1 gap-6">
+            <div>
+              <label htmlFor="client-id-input" className="block text-sm font-medium text-gray-600 mb-2">
+                Client ID клиники
+              </label>
+              <input
+                id="client-id-input"
+                type="text"
+                value={clientId}
+                onChange={(e) => setClientId(e.target.value)}
+                placeholder="Введите Client ID"
+                className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <button 
+              type="submit"
               disabled={isLoading}
-              className="w-full bg-white border border-gray-200 rounded-md p-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-purple-500 transition-colors disabled:opacity-50"
+              className="w-full bg-blue-600 text-white py-2.5 px-4 rounded-md hover:bg-blue-700 disabled:bg-gray-400 transition-colors"
             >
-              <option value="">{isLoading ? 'Загрузка клиник...' : '-- Выберите клинику --'}</option>
-              {clinics.map(clinic => (
-                <option key={clinic.id} value={clinic.id}>
-                  {clinic.name}
-                </option>
-              ))}
-            </select>
+              {isLoading ? 'Загрузка...' : 'Показать дашборд'}
+            </button>
           </div>
-        </div>
+        </form>
       </div>
 
       {message && (
