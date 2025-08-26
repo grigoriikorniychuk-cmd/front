@@ -876,38 +876,6 @@ export const getReportDownloadUrl = (filename) => {
  * @param {string} date - Дата для проверки
  * @returns {boolean} - Валидность даты
  */
-/**
- * Синхронизация с базой данных Postgres
- * @returns {Promise<object>} - Результат синхронизации
- */
-export const syncWithPostgres = async () => {
-  try {
-    // ВАЖНО: Замените '/postgres/sync' на корректный URL эндпоинта
-    const response = await fetch(`${API_BASE_URL}/postgres/sync`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.detail || result.message || "Ошибка при синхронизации с Postgres");
-    }
-
-    console.log("Синхронизация с Postgres успешно завершена.");
-    return result;
-  } catch (error) {
-    console.error('Ошибка при синхронизации с Postgres:', error);
-    throw error;
-  }
-};
-
-/**
- * Проверка формата даты (ДД.ММ.ГГГГ)
- * @param {string} date - Дата для проверки
- * @returns {boolean} - Валидность даты
- */
 export const isValidDateFormat = (date) => {
   // Регулярное выражение для проверки формата даты ДД.ММ.ГГГГ
   const dateRegex = /^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.\d{4}$/;

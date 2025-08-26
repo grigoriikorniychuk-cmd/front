@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { getClinics, syncAndTranscribeClinicData, analyzeClinicData, updateDatalensUrl, getCallStatsForClinic, syncWithPostgres } from '../../api';
+import { getClinics, syncAndTranscribeClinicData, analyzeClinicData, updateDatalensUrl, getCallStatsForClinic } from '../../api';
 
 const ClinicManagementPage = () => {
   const [clinics, setClinics] = useState([]);
@@ -100,13 +100,10 @@ const ClinicManagementPage = () => {
       setStatusMessage('Этап 1/2: Анализ звонков...');
       await new Promise(resolve => setTimeout(resolve, 1000)); // Небольшая задержка для показа статуса
       
-      setStatusMessage('Этап 2/3: Анализ рекомендаций...');
+      setStatusMessage('Этап 2/2: Анализ рекомендаций...');
       await analyzeClinicData(selectedClinic.client_id, formattedFrom, formattedTo);
-
-      setStatusMessage('Этап 3/3: Синхронизация с базой данных...');
-      await syncWithPostgres();
       
-      setStatusMessage('Анализ и синхронизация успешно завершены.');
+      setStatusMessage('Анализ успешно завершен.');
     } catch (error) {
       setStatusMessage(`Ошибка при анализе: ${error.message}`);
     } finally {
