@@ -535,6 +535,7 @@ export const getCallStatsForClinic = async (clientId) => {
     // Запрашиваем все звонки, можно поставить большой лимит, если API не отдает все по умолчанию
     url.searchParams.append('limit', '100000'); 
 
+
     const response = await fetch(url.toString());
     const result = await response.json();
 
@@ -649,7 +650,7 @@ export const syncAndTranscribeClinicData = async (clientId, startDate, endDate) 
 export const analyzeClinicData = async (clientId, startDate, endDate) => {
   try {
     // Шаг 1: Анализ звонков
-    const analyzeUrl = new URL('https://api.mlab-electronics.ru/analyze-by-date-range');
+    const analyzeUrl = new URL(`${API_BASE_URL}/analyze-by-date-range`);
     analyzeUrl.searchParams.append('start_date_str', startDate);
     analyzeUrl.searchParams.append('end_date_str', endDate);
     analyzeUrl.searchParams.append('client_id', clientId);
@@ -669,7 +670,7 @@ export const analyzeClinicData = async (clientId, startDate, endDate) => {
     }
 
     // Шаг 2: Анализ рекомендаций
-    const recommendationsUrl = new URL('https://api.mlab-electronics.ru/api/recommendations/analyze-by-date-range');
+    const recommendationsUrl = new URL(`${API_BASE_URL}/recommendations/analyze-by-date-range`);
     recommendationsUrl.searchParams.append('start_date_str', startDate);
     recommendationsUrl.searchParams.append('end_date_str', endDate);
     recommendationsUrl.searchParams.append('client_id', clientId);
@@ -1457,6 +1458,193 @@ export const transcribeLeadCall = async (leadDetails, numSpeakers = 2) => {
     return await downloadAndTranscribeCallById(callId, numSpeakers);
   } catch (error) {
     console.error("Error transcribing lead call:", error);
+    throw error;
+  }
+};
+
+// ===== НОВЫЕ API ФУНКЦИИ ДЛЯ СИСТЕМЫ ПРОЦЕССОВ =====
+
+// 1. Запуск синхронизации звонков
+export const startSyncProcess = async (clientId, startDate, endDate) => {
+  try {
+    // Используем URL параметры как в существующей функции syncAndTranscribeClinicData
+    const syncUrl = new URL(`${API_BASE_URL}/calls-parallel-bulk/sync-by-date-range`);
+    syncUrl.searchParams.append('start_date_str', startDate);
+    syncUrl.searchParams.append('end_date_str', endDate);
+    syncUrl.searchParams.append('client_id', clientId);
+    
+    const response = await fetch(syncUrl.toString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || 'Ошибка при запуске синхронизации');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Ошибка синхронизации:', error);
+    throw error;
+  }
+};
+
+// 2. Запуск транскрибации
+export const startTranscriptionProcess = async (clientId, startDate, endDate) => {
+  try {
+    // Используем URL параметры как в существующей функции syncAndTranscribeClinicData
+    const transcribeUrl = new URL(`${API_BASE_URL}/calls/transcribe-by-date-range`);
+    transcribeUrl.searchParams.append('start_date_str', startDate);
+    transcribeUrl.searchParams.append('end_date_str', endDate);
+    transcribeUrl.searchParams.append('client_id', clientId);
+    
+    const response = await fetch(transcribeUrl.toString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || 'Ошибка при запуске транскрибации');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Ошибка транскрибации:', error);
+    throw error;
+  }
+};
+
+// 3. Запуск анализа звонков
+export const startAnalysisProcess = async (clientId, startDate, endDate) => {
+  try {
+    // Используем URL параметры как в синхронизации и транскрибации
+    const analyzeUrl = new URL(`${API_BASE_URL}/analyze-by-date-range`);
+    analyzeUrl.searchParams.append('start_date_str', startDate);
+    analyzeUrl.searchParams.append('end_date_str', endDate);
+    analyzeUrl.searchParams.append('client_id', clientId);
+    
+    const response = await fetch(analyzeUrl.toString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || 'Ошибка при запуске анализа');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Ошибка анализа:', error);
+    throw error;
+  }
+};
+
+// 4. Запуск анализа рекомендаций
+export const startRecommendationsProcess = async (clientId, startDate, endDate) => {
+  try {
+    // Используем URL параметры как в синхронизации и транскрибации
+    const recommendationsUrl = new URL(`${API_BASE_URL}/recommendations/analyze-by-date-range`);
+    recommendationsUrl.searchParams.append('start_date_str', startDate);
+    recommendationsUrl.searchParams.append('end_date_str', endDate);
+    recommendationsUrl.searchParams.append('client_id', clientId);
+    
+    const response = await fetch(recommendationsUrl.toString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || 'Ошибка при запуске анализа рекомендаций');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Ошибка анализа рекомендаций:', error);
+    throw error;
+  }
+};
+
+// ===== ФУНКЦИИ ПРОВЕРКИ СТАТУСОВ =====
+
+// Проверка статуса транскрибации
+export const checkTranscriptionStatus = async (clientId, startDate, endDate) => {
+  try {
+    const params = new URLSearchParams({
+      start_date_str: startDate,
+      end_date_str: endDate,
+      client_id: clientId
+    });
+
+    const response = await fetch(`${API_BASE_URL}/calls/transcribe-by-date-range-status?${params}`);
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || 'Ошибка проверки статуса транскрибации');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Ошибка проверки статуса транскрибации:', error);
+    throw error;
+  }
+};
+
+// Проверка статуса анализа звонков
+export const checkAnalysisStatus = async (clientId, startDate, endDate) => {
+  try {
+    // Для анализа используем тот же формат что и для запуска процесса
+    const params = new URLSearchParams({
+      start_date_str: startDate,
+      end_date_str: endDate,
+      client_id: clientId
+    });
+
+    const response = await fetch(`${API_BASE_URL}/analyze-by-date-range-status?${params}`);
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || 'Ошибка проверки статуса анализа');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Ошибка проверки статуса анализа:', error);
+    throw error;
+  }
+};
+
+// Проверка статуса анализа рекомендаций
+export const checkRecommendationsStatus = async (clientId, startDate, endDate) => {
+  try {
+    // Для анализа рекомендаций используем тот же формат что и для запуска процесса
+    const params = new URLSearchParams({
+      start_date_str: startDate,
+      end_date_str: endDate,
+      client_id: clientId
+    });
+
+    const response = await fetch(`${API_BASE_URL}/recommendations/analyze-by-date-range-status?${params}`);
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || 'Ошибка проверки статуса анализа рекомендаций');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Ошибка проверки статуса анализа рекомендаций:', error);
     throw error;
   }
 };
