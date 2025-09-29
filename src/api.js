@@ -10,6 +10,106 @@ const RETRY_DELAY = 2000;
 // Стандартный таймаут для длительных операций (10 минут)
 const DEFAULT_TIMEOUT = 600000;
 
+// Новые функции API
+
+/**
+ * Запускает процесс экспорта звонков из AmoCRM.
+ * @param {object} params - Параметры для экспорта.
+ * @param {string} params.client_id - ID клиента.
+ * @param {string} params.start_date - Дата начала в формате DD.MM.YYYY.
+ * @param {string} params.end_date - Дата окончания в формате DD.MM.YYYY.
+ * @returns {Promise<object>} - Ответ от API.
+ */
+export const startCallsExport = async (params) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/calls-events/export`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(params),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || "Ошибка при запуске экспорта звонков");
+    }
+    return data;
+  } catch (error) {
+    console.error("Ошибка при запуске экспорта звонков:", error);
+    throw error;
+  }
+};
+
+/**
+ * Получает результаты экспорта звонков.
+ * @param {string} clientId - ID клиента.
+ * @param {string} startDate - Дата начала в формате DD.MM.YYYY.
+ * @param {string} endDate - Дата окончания в формате DD.MM.YYYY.
+ * @returns {Promise<object>} - Ответ от API.
+ */
+export const getCallsExportResults = async (clientId, startDate, endDate) => {
+  const url = new URL(`${API_BASE_URL}/calls-events/export-results`);
+  url.searchParams.append("client_id", clientId);
+  url.searchParams.append("start_date", startDate);
+  url.searchParams.append("end_date", endDate);
+
+  try {
+    const response = await fetch(url.toString(), {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+      },
+    });
+
+    // Не бросаем ошибку для 500, так как это ожидаемое поведение во время обработки
+    if (response.status === 500) {
+        return { processing: true };
+    }
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || "Ошибка при получении результатов экспорта");
+    }
+    return data;
+  } catch (error) {
+    console.error("Ошибка при получении результатов экспорта:", error);
+    // Не пробрасываем ошибку дальше, если это ошибка сети во время поллинга
+    if (error.message.includes("Failed to fetch")) {
+        return { processing: true, error: error.message };
+    }
+    throw error;
+  }
+};
+
+/**
+ * Получает баланс токенов ElevenLabs.
+ * @returns {Promise<object>} - Информация о балансе.
+ */
+export const getElevenLabsBalance = async () => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/admin/elevenlabs-balance`, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+      },
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || "Ошибка при получении баланса ElevenLabs");
+    }
+    // Приводим новый формат ответа к старому, который ожидает фронтенд
+    return {
+      total_tokens: data.character_limit,
+      remaining_tokens: data.tokens_remaining,
+      minutes_remaining: data.minutes_remaining,
+    };
+  } catch (error) {
+    console.error("Ошибка при получении баланса ElevenLabs:", error);
+    throw error;
+  }
+};
+
 // Функция задержки
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

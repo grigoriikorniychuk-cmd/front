@@ -3,8 +3,9 @@ import {
   getClinics,
   updateDatalensUrl,
   getCallStatsForClinic,
-  // Новые функции для системы процессов
-  startSyncProcess,
+  startCallsExport, // Новый импорт
+  getCallsExportResults, // Новый импорт
+  getElevenLabsBalance, // Новый импорт
   startTranscriptionProcess,
   startAnalysisProcess,
   startRecommendationsProcess,
@@ -23,7 +24,10 @@ const ClinicManagementPage = () => {
   const [isUrlLoading, setIsUrlLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
 
-  // Состояния для новой системы процессов
+  // Новые состояния для статистики и баланса
+  const [elevenLabsBalance, setElevenLabsBalance] = useState(null);
+  const [exportStats, setExportStats] = useState(null);
+
   const [processes, setProcesses] = useState({
     sync: { status: 'idle', progress: 0 },
     transcribe: { status: 'idle', progress: 0 },
@@ -34,15 +38,17 @@ const ClinicManagementPage = () => {
   const [pollingIntervals, setPollingIntervals] = useState({});
 
   useEffect(() => {
-    const fetchClinics = async () => {
+    const fetchClinicsAndBalance = async () => {
       try {
         const clinicsData = await getClinics();
         setClinics(clinicsData);
+        const balanceData = await getElevenLabsBalance();
+        setElevenLabsBalance(balanceData);
       } catch (error) {
-        setStatusMessage(`Ошибка при загрузке клиник: ${error.message}`);
+        setStatusMessage(`Ошибка при загрузке данных: ${error.message}`);
       }
     };
-    fetchClinics();
+    fetchClinicsAndBalance();
   }, []);
 
   const formatDateForApi = (dateString) => {
@@ -145,6 +151,11 @@ const ClinicManagementPage = () => {
             recommendations: 'Анализ рекомендаций успешно завершен!'
           };
           setStatusMessage(completionMessages[processType] || 'Процесс завершен!');
+
+          // Обновляем баланс после транскрибации
+          if (processType === 'transcribe') {
+            getElevenLabsBalance().then(setElevenLabsBalance).catch(console.error);
+          }
           
           clearInterval(intervalId);
           setPollingIntervals(prev => {
@@ -163,6 +174,11 @@ const ClinicManagementPage = () => {
             recommendations: 'Анализ рекомендаций завершен!'
           };
           setStatusMessage(completionMessages[processType] || 'Процесс завершен!');
+
+          // Обновляем баланс после транскрибации
+          if (processType === 'transcribe') {
+            getElevenLabsBalance().then(setElevenLabsBalance).catch(console.error);
+          }
           
           clearInterval(intervalId);
           setPollingIntervals(prev => {
@@ -179,41 +195,62 @@ const ClinicManagementPage = () => {
     setPollingIntervals(prev => ({ ...prev, [processType]: intervalId }));
   };
 
-  // Обработчики для новых процессов
   const handleStartSync = async () => {
     if (!selectedClinic || !dateRange.from || !dateRange.to || activeProcess) return;
 
     setActiveProcess('sync');
     setProcessStatus('sync', 'running');
-    setStatusMessage("Запуск синхронизации звонков...");
+    setStatusMessage("Запуск экспорта звонков из AmoCRM...");
+    setExportStats(null);
+
+    const formattedFrom = formatDateForApi(dateRange.from);
+    const formattedTo = formatDateForApi(dateRange.to);
 
     try {
-      const formattedFrom = formatDateForApi(dateRange.from);
-      const formattedTo = formatDateForApi(dateRange.to);
+      const exportParams = {
+        client_id: selectedClinic.client_id,
+        start_date: formattedFrom,
+        end_date: formattedTo,
+        max_pages: 10,
+        detailed: true,
+        max_calls: 500,
+        concurrency: 5,
+        filter_zero_duration: true,
+      };
 
-      await startSyncProcess(selectedClinic.client_id, formattedFrom, formattedTo);
-      
-      // Не сбрасываем activeProcess сразу - ждем немного для UI
-      setProcessStatus('sync', 'completed');
-      setStatusMessage("Синхронизация звонков успешно завершена!");
-      
-      // Сбрасываем activeProcess через небольшую задержку
-      setTimeout(() => {
-        setActiveProcess(null);
-      }, 1000);
+      const exportResult = await startCallsExport(exportParams);
+      setStatusMessage(exportResult.message || "Задачи на обработку добавлены. Ожидание результатов...");
 
-      // Обновляем статистику звонков
-      try {
-        const stats = await getCallStatsForClinic(selectedClinic.client_id);
-        setCallStats(stats);
-      } catch (statsError) {
-        console.error("Ошибка при обновлении статистики:", statsError);
-      }
+      // Запускаем поллинг для получения результатов
+      const intervalId = setInterval(async () => {
+        try {
+          const results = await getCallsExportResults(selectedClinic.client_id, formattedFrom, formattedTo);
+
+          if (results.processing) {
+            setStatusMessage("Идет обработка звонков... Пожалуйста, подождите.");
+          } else if (results.success) {
+            clearInterval(intervalId);
+            setProcessStatus('sync', 'completed');
+            setActiveProcess(null);
+            setStatusMessage(results.message);
+            setExportStats(results.statistics);
+            // Обновляем общую статистику звонков
+            getCallStatsForClinic(selectedClinic.client_id).then(setCallStats).catch(console.error);
+          }
+        } catch (pollError) {
+          clearInterval(intervalId);
+          setProcessStatus('sync', 'error');
+          setActiveProcess(null);
+          setStatusMessage(`Ошибка при получении результатов экспорта: ${pollError.message}`);
+        }
+      }, 5000);
+
+      setPollingIntervals(prev => ({ ...prev, sync: intervalId }));
+
     } catch (error) {
       setProcessStatus('sync', 'error');
       setActiveProcess(null);
-      const errorMessage = typeof error === 'string' ? error : error.message || 'Неизвестная ошибка';
-      setStatusMessage(`Ошибка синхронизации: ${errorMessage}`);
+      setStatusMessage(`Ошибка синхронизации: ${error.message}`);
     }
   };
 
@@ -386,13 +423,15 @@ const ClinicManagementPage = () => {
     setDatalensUrl(clinic.datalens_dashboard_url || "");
     setStatusMessage("");
     setCallStats(null);
+    setExportStats(null); // Сбрасываем статистику предыдущей клиники
     setIsStatsLoading(true);
     try {
       const stats = await getCallStatsForClinic(clinic.client_id);
       setCallStats(stats);
     } catch (error) {
+      const errorMessage = error.message || 'Неизвестная ошибка';
       setStatusMessage(
-        `Ошибка при загрузке статистики звонков: ${error.message}`
+        `Ошибка при загрузке статистики звонков: ${errorMessage}`
       );
     } finally {
       setIsStatsLoading(false);
@@ -427,11 +466,35 @@ const ClinicManagementPage = () => {
       <h1 className="text-3xl font-bold text-center mb-8">
         Управление клиниками
       </h1>
+      
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-7xl mx-auto">
-        {/* Список клиник */}
-        <div className="md:col-span-1 bg-white p-6 rounded-lg shadow-md">
-          <h2 className="text-xl font-semibold mb-4">Список клиник</h2>
-          <ul>
+        {/* Левая колонка: Баланс и Список клиник */}
+        <div className="md:col-span-1 space-y-6">
+          {/* Карточка баланса ElevenLabs */}
+          {elevenLabsBalance && (
+            <div className="bg-gray-800 text-white p-6 rounded-lg shadow-md">
+              <h3 className="text-xl font-semibold mb-4">Баланс ElevenLabs</h3>
+              <div className="space-y-3">
+                <div className="flex justify-between items-baseline">
+                  <span className="text-gray-400">Всего токенов:</span>
+                  <span className="text-lg font-bold">{elevenLabsBalance?.total_tokens?.toLocaleString() || '...'}</span>
+                </div>
+                <div className="flex justify-between items-baseline">
+                  <span className="text-gray-400">Осталось токенов:</span>
+                  <span className="text-lg font-bold">{elevenLabsBalance?.remaining_tokens?.toLocaleString() || '...'}</span>
+                </div>
+                <div className="flex justify-between items-baseline">
+                  <span className="text-gray-400">Осталось минут:</span>
+                  <span className="text-lg font-bold">{elevenLabsBalance?.minutes_remaining?.toFixed(2) || '...'}</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Список клиник */}
+          <div className="bg-white p-6 rounded-lg shadow-md">
+            <h2 className="text-xl font-semibold mb-4">Список клиник</h2>
+            <ul>
             {clinics.map((clinic) => (
               <li
                 key={clinic.id}
@@ -446,6 +509,7 @@ const ClinicManagementPage = () => {
               </li>
             ))}
           </ul>
+          </div>
         </div>
 
         {/* Панель управления */}
@@ -474,6 +538,21 @@ const ClinicManagementPage = () => {
                   </p>
                 )}
               </div>
+
+              {/* Статистика последнего экспорта */}
+              {exportStats && (
+                <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+                  <h3 className="font-semibold text-lg text-green-800">Результаты последней синхронизации</h3>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-2 text-sm">
+                    <p><strong>Всего найдено:</strong> {exportStats.total_found}</p>
+                    <p><strong>Сохранено в БД:</strong> {exportStats.saved_to_db}</p>
+                    <p><strong>Отфильтровано (короткие):</strong> {exportStats.filtered_short_calls}</p>
+                    <p><strong>Отфильтровано (дубликаты):</strong> {exportStats.filtered_duplicates}</p>
+                    <p><strong>Отфильтровано (нулевая длительность):</strong> {exportStats.filtered_zero_duration}</p>
+                    <p><strong>Ошибки обработки:</strong> {exportStats.processing_errors}</p>
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-6">
                 <div>
