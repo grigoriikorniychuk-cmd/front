@@ -62,8 +62,8 @@ export const getCallsExportResults = async (clientId, startDate, endDate) => {
       },
     });
 
-    // Не бросаем ошибку для 500, так как это ожидаемое поведение во время обработки
-    if (response.status === 500) {
+    // Ответ 404 Not Found означает, что процесс еще выполняется
+    if (response.status === 404) {
         return { processing: true };
     }
 

@@ -6,6 +6,7 @@ import {
   startCallsExport, // Новый импорт
   getCallsExportResults, // Новый импорт
   getElevenLabsBalance, // Новый импорт
+  refreshClinicToken, // Новый импорт
   startTranscriptionProcess,
   startAnalysisProcess,
   startRecommendationsProcess,
@@ -219,33 +220,55 @@ const ClinicManagementPage = () => {
       };
 
       const exportResult = await startCallsExport(exportParams);
-      setStatusMessage(exportResult.message || "Задачи на обработку добавлены. Ожидание результатов...");
 
-      // Запускаем поллинг для получения результатов
-      const intervalId = setInterval(async () => {
+      // Если экспорт не нашел задач, не запускаем опрос
+      if (exportResult.total_found === 0 || exportResult.tasks_queued === 0) {
+        setStatusMessage(exportResult.message || "Не найдено звонков для обработки за указанный период.");
+        setProcessStatus('sync', 'completed');
+        setActiveProcess(null);
+        return;
+      }
+
+      setStatusMessage(exportResult.message || "Экспорт запущен, идет обработка данных. Это может занять несколько минут.");
+
+      // Логика опроса с таймаутом
+      const pollingTimeout = 5 * 60 * 1000; // 5 минут
+      const startTime = Date.now();
+
+      const poll = async () => {
+        if (Date.now() - startTime > pollingTimeout) {
+          setStatusMessage("Процесс занимает больше времени, чем ожидалось. Пожалуйста, проверьте результат позже.");
+          setProcessStatus('sync', 'error');
+          setActiveProcess(null);
+          if (pollingIntervals.sync) clearTimeout(pollingIntervals.sync);
+          return;
+        }
+
         try {
           const results = await getCallsExportResults(selectedClinic.client_id, formattedFrom, formattedTo);
 
           if (results.processing) {
-            setStatusMessage("Идет обработка звонков... Пожалуйста, подождите.");
+            setStatusMessage("Все еще в процессе... Следующая проверка через 20 секунд.");
+            const intervalId = setTimeout(poll, 20000);
+            setPollingIntervals(prev => ({ ...prev, sync: intervalId }));
           } else if (results.success) {
-            clearInterval(intervalId);
             setProcessStatus('sync', 'completed');
             setActiveProcess(null);
             setStatusMessage(results.message);
             setExportStats(results.statistics);
-            // Обновляем общую статистику звонков
             getCallStatsForClinic(selectedClinic.client_id).then(setCallStats).catch(console.error);
+            if (pollingIntervals.sync) clearTimeout(pollingIntervals.sync);
           }
         } catch (pollError) {
-          clearInterval(intervalId);
           setProcessStatus('sync', 'error');
           setActiveProcess(null);
           setStatusMessage(`Ошибка при получении результатов экспорта: ${pollError.message}`);
+          if (pollingIntervals.sync) clearTimeout(pollingIntervals.sync);
         }
-      }, 5000);
+      };
 
-      setPollingIntervals(prev => ({ ...prev, sync: intervalId }));
+      const initialTimeoutId = setTimeout(poll, 30000);
+      setPollingIntervals(prev => ({ ...prev, sync: initialTimeoutId }));
 
     } catch (error) {
       setProcessStatus('sync', 'error');
@@ -426,10 +449,19 @@ const ClinicManagementPage = () => {
     setExportStats(null); // Сбрасываем статистику предыдущей клиники
     setIsStatsLoading(true);
     try {
+      // Проактивно обновляем токен при выборе клиники
+      console.log(`[Clinic Selection] Выбрана клиника: ${clinic.name} (ID: ${clinic.client_id})`);
+      console.log('[Clinic Selection] Обновление токена...');
+      const tokenResult = await refreshClinicToken(clinic.client_id);
+      console.log('[Clinic Selection] Токен успешно обновлен:', tokenResult);
+      
+      console.log('[Clinic Selection] Загрузка статистики звонков...');
       const stats = await getCallStatsForClinic(clinic.client_id);
       setCallStats(stats);
+      console.log('[Clinic Selection] Статистика загружена:', stats);
     } catch (error) {
       const errorMessage = error.message || 'Неизвестная ошибка';
+      console.error('[Clinic Selection] Ошибка:', error);
       setStatusMessage(
         `Ошибка при загрузке статистики звонков: ${errorMessage}`
       );
