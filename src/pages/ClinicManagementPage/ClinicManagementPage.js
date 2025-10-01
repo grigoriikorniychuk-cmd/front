@@ -231,11 +231,15 @@ const ClinicManagementPage = () => {
 
       setStatusMessage(exportResult.message || "Экспорт запущен, идет обработка данных. Это может занять несколько минут.");
 
-      // Логика опроса с таймаутом
-      const pollingTimeout = 5 * 60 * 1000; // 5 минут
+      // Логика опроса с таймаутом (увеличен для больших объемов - неделя звонков может быть тысячи записей)
+      const pollingTimeout = 60 * 60 * 1000; // 60 минут (1 час)
       const startTime = Date.now();
 
       const poll = async () => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000); // секунды
+        const minutes = Math.floor(elapsed / 60);
+        const seconds = elapsed % 60;
+        
         if (Date.now() - startTime > pollingTimeout) {
           setStatusMessage("Процесс занимает больше времени, чем ожидалось. Пожалуйста, проверьте результат позже.");
           setProcessStatus('sync', 'error');
@@ -251,7 +255,7 @@ const ClinicManagementPage = () => {
 
           if (results.processing) {
             console.log('[Sync Polling] Процесс еще выполняется (404)');
-            setStatusMessage("Все еще в процессе... Следующая проверка через 20 секунд.");
+            setStatusMessage(`Обработка звонков продолжается... Прошло времени: ${minutes}м ${seconds}с. Следующая проверка через 20 секунд.`);
             const intervalId = setTimeout(poll, 20000);
             setPollingIntervals(prev => ({ ...prev, sync: intervalId }));
           } else if (results.success) {
