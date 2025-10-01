@@ -54,6 +54,8 @@ export const getCallsExportResults = async (clientId, startDate, endDate) => {
   url.searchParams.append("start_date", startDate);
   url.searchParams.append("end_date", endDate);
 
+  console.log('[API] getCallsExportResults - URL:', url.toString());
+
   try {
     const response = await fetch(url.toString(), {
       method: "GET",
@@ -62,18 +64,23 @@ export const getCallsExportResults = async (clientId, startDate, endDate) => {
       },
     });
 
+    console.log('[API] getCallsExportResults - Response status:', response.status);
+
     // Ответ 404 Not Found означает, что процесс еще выполняется
     if (response.status === 404) {
+        console.log('[API] getCallsExportResults - Процесс еще выполняется (404)');
         return { processing: true };
     }
 
     const data = await response.json();
+    console.log('[API] getCallsExportResults - Response data:', data);
+    
     if (!response.ok) {
       throw new Error(data.detail || data.message || "Ошибка при получении результатов экспорта");
     }
     return data;
   } catch (error) {
-    console.error("Ошибка при получении результатов экспорта:", error);
+    console.error("[API] getCallsExportResults - Error:", error);
     // Не пробрасываем ошибку дальше, если это ошибка сети во время поллинга
     if (error.message.includes("Failed to fetch")) {
         return { processing: true, error: error.message };

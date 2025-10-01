@@ -245,13 +245,17 @@ const ClinicManagementPage = () => {
         }
 
         try {
+          console.log('[Sync Polling] Запрос результатов экспорта:', { client_id: selectedClinic.client_id, start_date: formattedFrom, end_date: formattedTo });
           const results = await getCallsExportResults(selectedClinic.client_id, formattedFrom, formattedTo);
+          console.log('[Sync Polling] Получен ответ:', results);
 
           if (results.processing) {
+            console.log('[Sync Polling] Процесс еще выполняется (404)');
             setStatusMessage("Все еще в процессе... Следующая проверка через 20 секунд.");
             const intervalId = setTimeout(poll, 20000);
             setPollingIntervals(prev => ({ ...prev, sync: intervalId }));
           } else if (results.success) {
+            console.log('[Sync Polling] Экспорт успешно завершен!');
             setProcessStatus('sync', 'completed');
             setActiveProcess(null);
             setStatusMessage(results.message);
@@ -260,6 +264,7 @@ const ClinicManagementPage = () => {
             if (pollingIntervals.sync) clearTimeout(pollingIntervals.sync);
           }
         } catch (pollError) {
+          console.error('[Sync Polling] Ошибка при опросе:', pollError);
           setProcessStatus('sync', 'error');
           setActiveProcess(null);
           setStatusMessage(`Ошибка при получении результатов экспорта: ${pollError.message}`);
