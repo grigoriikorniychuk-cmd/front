@@ -3,9 +3,9 @@ import {
   getClinics,
   updateDatalensUrl,
   getCallStatsForClinic,
-  getElevenLabsBalance,
-  refreshClinicToken,
-  startSyncProcess, // Старая функция синхронизации
+  startCallsExport, // Новый импорт
+  getCallsExportResults, // Новый импорт
+  getElevenLabsBalance, // Новый импорт
   startTranscriptionProcess,
   startAnalysisProcess,
   startRecommendationsProcess,
@@ -200,24 +200,57 @@ const ClinicManagementPage = () => {
 
     setActiveProcess('sync');
     setProcessStatus('sync', 'running');
-    setStatusMessage("Запуск синхронизации звонков...");
+    setStatusMessage("Запуск экспорта звонков из AmoCRM...");
+    setExportStats(null);
 
     const formattedFrom = formatDateForApi(dateRange.from);
     const formattedTo = formatDateForApi(dateRange.to);
 
     try {
-      // Используем старую функцию startSyncProcess
-      await startSyncProcess(selectedClinic.client_id, formattedFrom, formattedTo);
-      
-      setStatusMessage("Синхронизация успешно запущена!");
-      setProcessStatus('sync', 'completed');
-      setActiveProcess(null);
+      const exportParams = {
+        client_id: selectedClinic.client_id,
+        start_date: formattedFrom,
+        end_date: formattedTo,
+        max_pages: 10,
+        detailed: true,
+        max_calls: 500,
+        concurrency: 5,
+        filter_zero_duration: true,
+      };
+
+      const exportResult = await startCallsExport(exportParams);
+      setStatusMessage(exportResult.message || "Задачи на обработку добавлены. Ожидание результатов...");
+
+      // Запускаем поллинг для получения результатов
+      const intervalId = setInterval(async () => {
+        try {
+          const results = await getCallsExportResults(selectedClinic.client_id, formattedFrom, formattedTo);
+
+          if (results.processing) {
+            setStatusMessage("Идет обработка звонков... Пожалуйста, подождите.");
+          } else if (results.success) {
+            clearInterval(intervalId);
+            setProcessStatus('sync', 'completed');
+            setActiveProcess(null);
+            setStatusMessage(results.message);
+            setExportStats(results.statistics);
+            // Обновляем общую статистику звонков
+            getCallStatsForClinic(selectedClinic.client_id).then(setCallStats).catch(console.error);
+          }
+        } catch (pollError) {
+          clearInterval(intervalId);
+          setProcessStatus('sync', 'error');
+          setActiveProcess(null);
+          setStatusMessage(`Ошибка при получении результатов экспорта: ${pollError.message}`);
+        }
+      }, 5000);
+
+      setPollingIntervals(prev => ({ ...prev, sync: intervalId }));
 
     } catch (error) {
       setProcessStatus('sync', 'error');
       setActiveProcess(null);
-      const errorMessage = typeof error === 'string' ? error : error.message || 'Неизвестная ошибка';
-      setStatusMessage(`Ошибка при запуске синхронизации: ${errorMessage}`);
+      setStatusMessage(`Ошибка синхронизации: ${error.message}`);
     }
   };
 
@@ -393,19 +426,10 @@ const ClinicManagementPage = () => {
     setExportStats(null); // Сбрасываем статистику предыдущей клиники
     setIsStatsLoading(true);
     try {
-      // Проактивно обновляем токен при выборе клиники
-      console.log(`[Clinic Selection] Выбрана клиника: ${clinic.name} (ID: ${clinic.client_id})`);
-      console.log('[Clinic Selection] Обновление токена...');
-      const tokenResult = await refreshClinicToken(clinic.client_id);
-      console.log('[Clinic Selection] Токен успешно обновлен:', tokenResult);
-      
-      console.log('[Clinic Selection] Загрузка статистики звонков...');
       const stats = await getCallStatsForClinic(clinic.client_id);
       setCallStats(stats);
-      console.log('[Clinic Selection] Статистика загружена:', stats);
     } catch (error) {
       const errorMessage = error.message || 'Неизвестная ошибка';
-      console.error('[Clinic Selection] Ошибка:', error);
       setStatusMessage(
         `Ошибка при загрузке статистики звонков: ${errorMessage}`
       );
