@@ -3,10 +3,9 @@ import {
   getClinics,
   updateDatalensUrl,
   getCallStatsForClinic,
-  startCallsExport, // Новый импорт
-  getCallsExportResults, // Новый импорт
-  getElevenLabsBalance, // Новый импорт
-  refreshClinicToken, // Новый импорт
+  getElevenLabsBalance,
+  refreshClinicToken,
+  startSyncProcess, // Старая функция синхронизации
   startTranscriptionProcess,
   startAnalysisProcess,
   startRecommendationsProcess,
@@ -201,88 +200,24 @@ const ClinicManagementPage = () => {
 
     setActiveProcess('sync');
     setProcessStatus('sync', 'running');
-    setStatusMessage("Запуск экспорта звонков из AmoCRM...");
-    setExportStats(null);
+    setStatusMessage("Запуск синхронизации звонков...");
 
     const formattedFrom = formatDateForApi(dateRange.from);
     const formattedTo = formatDateForApi(dateRange.to);
 
     try {
-      const exportParams = {
-        client_id: selectedClinic.client_id,
-        start_date: formattedFrom,
-        end_date: formattedTo,
-        max_pages: 10,
-        detailed: true,
-        max_calls: 500,
-        concurrency: 5,
-        filter_zero_duration: true,
-      };
-
-      const exportResult = await startCallsExport(exportParams);
-
-      // Если экспорт не нашел задач, не запускаем опрос
-      if (exportResult.total_found === 0 || exportResult.tasks_queued === 0) {
-        setStatusMessage(exportResult.message || "Не найдено звонков для обработки за указанный период.");
-        setProcessStatus('sync', 'completed');
-        setActiveProcess(null);
-        return;
-      }
-
-      setStatusMessage(exportResult.message || "Экспорт запущен, идет обработка данных. Это может занять несколько минут.");
-
-      // Логика опроса с таймаутом (увеличен для больших объемов - неделя звонков может быть тысячи записей)
-      const pollingTimeout = 60 * 60 * 1000; // 60 минут (1 час)
-      const startTime = Date.now();
-
-      const poll = async () => {
-        const elapsed = Math.floor((Date.now() - startTime) / 1000); // секунды
-        const minutes = Math.floor(elapsed / 60);
-        const seconds = elapsed % 60;
-        
-        if (Date.now() - startTime > pollingTimeout) {
-          setStatusMessage("Процесс занимает больше времени, чем ожидалось. Пожалуйста, проверьте результат позже.");
-          setProcessStatus('sync', 'error');
-          setActiveProcess(null);
-          if (pollingIntervals.sync) clearTimeout(pollingIntervals.sync);
-          return;
-        }
-
-        try {
-          console.log('[Sync Polling] Запрос результатов экспорта:', { client_id: selectedClinic.client_id, start_date: formattedFrom, end_date: formattedTo });
-          const results = await getCallsExportResults(selectedClinic.client_id, formattedFrom, formattedTo);
-          console.log('[Sync Polling] Получен ответ:', results);
-
-          if (results.processing) {
-            console.log('[Sync Polling] Процесс еще выполняется (404)');
-            setStatusMessage(`Обработка звонков продолжается... Прошло времени: ${minutes}м ${seconds}с. Следующая проверка через 20 секунд.`);
-            const intervalId = setTimeout(poll, 20000);
-            setPollingIntervals(prev => ({ ...prev, sync: intervalId }));
-          } else if (results.success) {
-            console.log('[Sync Polling] Экспорт успешно завершен!');
-            setProcessStatus('sync', 'completed');
-            setActiveProcess(null);
-            setStatusMessage(results.message);
-            setExportStats(results.statistics);
-            getCallStatsForClinic(selectedClinic.client_id).then(setCallStats).catch(console.error);
-            if (pollingIntervals.sync) clearTimeout(pollingIntervals.sync);
-          }
-        } catch (pollError) {
-          console.error('[Sync Polling] Ошибка при опросе:', pollError);
-          setProcessStatus('sync', 'error');
-          setActiveProcess(null);
-          setStatusMessage(`Ошибка при получении результатов экспорта: ${pollError.message}`);
-          if (pollingIntervals.sync) clearTimeout(pollingIntervals.sync);
-        }
-      };
-
-      const initialTimeoutId = setTimeout(poll, 30000);
-      setPollingIntervals(prev => ({ ...prev, sync: initialTimeoutId }));
+      // Используем старую функцию startSyncProcess
+      await startSyncProcess(selectedClinic.client_id, formattedFrom, formattedTo);
+      
+      setStatusMessage("Синхронизация успешно запущена!");
+      setProcessStatus('sync', 'completed');
+      setActiveProcess(null);
 
     } catch (error) {
       setProcessStatus('sync', 'error');
       setActiveProcess(null);
-      setStatusMessage(`Ошибка синхронизации: ${error.message}`);
+      const errorMessage = typeof error === 'string' ? error : error.message || 'Неизвестная ошибка';
+      setStatusMessage(`Ошибка при запуске синхронизации: ${errorMessage}`);
     }
   };
 
