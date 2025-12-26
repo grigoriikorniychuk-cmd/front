@@ -12,6 +12,7 @@ import {
   checkTranscriptionStatus,
   checkAnalysisStatus,
   checkRecommendationsStatus,
+  updateClinicSettings, // Новый импорт для настроек
 } from "../../api";
 
 const ClinicManagementPage = () => {
@@ -27,6 +28,10 @@ const ClinicManagementPage = () => {
   // Новые состояния для статистики и баланса
   const [elevenLabsBalance, setElevenLabsBalance] = useState(null);
   const [exportStats, setExportStats] = useState(null);
+
+  // Новое состояние для метода определения администратора
+  const [adminDetectionMethod, setAdminDetectionMethod] = useState("amocrm");
+  const [isMethodLoading, setIsMethodLoading] = useState(false);
 
   const [processes, setProcesses] = useState({
     sync: { status: 'idle', progress: 0 },
@@ -343,6 +348,40 @@ const ClinicManagementPage = () => {
     };
   }, [pollingIntervals]);
 
+  // Загрузка метода определения администратора при выборе клиники
+  useEffect(() => {
+    if (selectedClinic) {
+      setAdminDetectionMethod(selectedClinic.admin_detection_method || "amocrm");
+    }
+  }, [selectedClinic]);
+
+  // Обработчик изменения метода определения администратора
+  const handleAdminDetectionMethodChange = async (method) => {
+    if (!selectedClinic) return;
+
+    setIsMethodLoading(true);
+    try {
+      await updateClinicSettings(selectedClinic.client_id, {
+        admin_detection_method: method,
+      });
+      setAdminDetectionMethod(method);
+      setStatusMessage(`Метод определения администратора изменён на: ${method === "amocrm" ? "AmoCRM" : "AI + График работы"}`);
+      
+      // Обновляем клинику в списке
+      const updatedClinics = clinics.map(c => 
+        c.client_id === selectedClinic.client_id 
+          ? { ...c, admin_detection_method: method }
+          : c
+      );
+      setClinics(updatedClinics);
+      setSelectedClinic({ ...selectedClinic, admin_detection_method: method });
+    } catch (error) {
+      setStatusMessage(`Ошибка при изменении метода: ${error.message}`);
+    } finally {
+      setIsMethodLoading(false);
+    }
+  };
+
 
   // Функция для получения текста кнопки в зависимости от состояния
   const getButtonText = (processType) => {
@@ -555,6 +594,57 @@ const ClinicManagementPage = () => {
               )}
 
               <div className="space-y-6">
+                {/* Настройка метода определения администратора */}
+                <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg">
+                  <h3 className="font-semibold text-lg text-purple-800 mb-3">
+                    Метод определения администратора
+                  </h3>
+                  <div className="space-y-3">
+                    <label className="flex items-center space-x-3 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="adminDetectionMethod"
+                        value="amocrm"
+                        checked={adminDetectionMethod === "amocrm"}
+                        onChange={(e) => handleAdminDetectionMethodChange(e.target.value)}
+                        disabled={isMethodLoading}
+                        className="w-4 h-4 text-purple-600"
+                      />
+                      <span className="text-gray-700">
+                        Через AmoCRM (ответственный пользователь)
+                      </span>
+                    </label>
+                    <label className="flex items-center space-x-3 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="adminDetectionMethod"
+                        value="ai_schedule"
+                        checked={adminDetectionMethod === "ai_schedule"}
+                        onChange={(e) => handleAdminDetectionMethodChange(e.target.value)}
+                        disabled={isMethodLoading}
+                        className="w-4 h-4 text-purple-600"
+                      />
+                      <span className="text-gray-700">
+                        Через AI + график работы
+                      </span>
+                    </label>
+                    {adminDetectionMethod === "ai_schedule" && (
+                      <div className="mt-2 p-3 bg-yellow-50 border border-yellow-300 rounded-md">
+                        <p className="text-sm text-yellow-800">
+                          ⚠️ <strong>Внимание!</strong> Для корректной работы необходимо заполнить график работы администраторов.
+                          Незаполненные дни будут подсвечены красным.
+                        </p>
+                        <a
+                          href="/admin/work-schedule"
+                          className="inline-block mt-2 text-sm text-purple-600 hover:text-purple-800 underline"
+                        >
+                          Перейти к управлению графиком →
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700">
                     Диапазон дат для обработки

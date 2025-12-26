@@ -1755,3 +1755,149 @@ export const checkRecommendationsStatus = async (clientId, startDate, endDate) =
     throw error;
   }
 };
+
+// ========================================
+// API для управления графиками работы администраторов
+// ========================================
+
+/**
+ * Создание записей графика работы
+ * @param {object} data - Данные для создания графика
+ * @param {string} data.clinic_id - UUID клиники
+ * @param {string} data.administrator_id - ObjectId администратора
+ * @param {string[]} data.dates - Массив дат в формате YYYY-MM-DD
+ * @param {string} data.first_name - Имя администратора
+ * @param {string} data.last_name - Фамилия администратора
+ * @returns {Promise<object>} - Ответ от API
+ */
+export const createWorkSchedules = async (data) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/work-schedules`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || "Ошибка при создании графика работы");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Ошибка при создании графика работы:", error);
+    throw error;
+  }
+};
+
+/**
+ * Получение графиков работы
+ * @param {string} clinicId - UUID клиники
+ * @param {string} [dateFrom] - Начальная дата в формате YYYY-MM-DD
+ * @param {string} [dateTo] - Конечная дата в формате YYYY-MM-DD
+ * @returns {Promise<object>} - Ответ от API
+ */
+export const getWorkSchedules = async (clinicId, dateFrom = null, dateTo = null) => {
+  try {
+    const params = new URLSearchParams({ clinic_id: clinicId });
+    if (dateFrom) params.append("date_from", dateFrom);
+    if (dateTo) params.append("date_to", dateTo);
+
+    const response = await fetch(`${API_BASE_URL}/work-schedules?${params}`);
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || "Ошибка при получении графиков работы");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Ошибка при получении графиков работы:", error);
+    throw error;
+  }
+};
+
+/**
+ * Редактирование записи графика работы
+ * @param {string} scheduleId - ID записи графика
+ * @param {object} data - Данные для обновления
+ * @param {string} [data.first_name] - Новое имя
+ * @param {string} [data.last_name] - Новая фамилия
+ * @param {string} [data.date] - Новая дата в формате YYYY-MM-DD
+ * @returns {Promise<object>} - Ответ от API
+ */
+export const updateWorkSchedule = async (scheduleId, data) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/work-schedules/${scheduleId}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || "Ошибка при обновлении графика работы");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Ошибка при обновлении графика работы:", error);
+    throw error;
+  }
+};
+
+/**
+ * Удаление записи графика работы
+ * @param {string} scheduleId - ID записи графика
+ * @returns {Promise<object>} - Ответ от API
+ */
+export const deleteWorkSchedule = async (scheduleId) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/work-schedules/${scheduleId}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || "Ошибка при удалении графика работы");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Ошибка при удалении графика работы:", error);
+    throw error;
+  }
+};
+
+/**
+ * Обновление настроек клиники
+ * @param {string} clinicId - UUID клиники
+ * @param {object} settings - Настройки для обновления
+ * @param {string} [settings.admin_detection_method] - Метод определения администратора: "amocrm" или "ai_schedule"
+ * @returns {Promise<object>} - Ответ от API
+ */
+export const updateClinicSettings = async (clinicId, settings) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/clinics/${clinicId}/settings`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(settings),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || "Ошибка при обновлении настроек клиники");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Ошибка при обновлении настроек клиники:", error);
+    throw error;
+  }
+};

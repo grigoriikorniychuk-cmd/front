@@ -68,6 +68,14 @@ export const Navigation = () => {
               >
                 Управление
               </Link>
+              <Link
+                to="/admin/work-schedule"
+                className={`text-sm font-medium ${
+                  isActive("/admin/work-schedule") ? "text-white" : "text-gray-300 hover:text-white"
+                }`}
+              >
+                График работы
+              </Link>
             </>
           )}
         </div>
@@ -200,6 +208,15 @@ export const Navigation = () => {
                   onClick={() => setIsMenuOpen(false)}
                 >
                   Управление
+                </Link>
+                <Link
+                  to="/admin/work-schedule"
+                  className={`block px-4 py-2 text-sm font-medium ${
+                    isActive("/admin/work-schedule") ? "text-white" : "text-gray-300 hover:text-white"
+                  }`}
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  График работы
                 </Link>
               </>
             )}
