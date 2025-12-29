@@ -1764,7 +1764,6 @@ export const checkRecommendationsStatus = async (clientId, startDate, endDate) =
  * Создание записей графика работы
  * @param {object} data - Данные для создания графика
  * @param {string} data.clinic_id - UUID клиники
- * @param {string} data.administrator_id - ObjectId администратора
  * @param {string[]} data.dates - Массив дат в формате YYYY-MM-DD
  * @param {string} data.first_name - Имя администратора
  * @param {string} data.last_name - Фамилия администратора
@@ -1772,6 +1771,7 @@ export const checkRecommendationsStatus = async (clientId, startDate, endDate) =
  */
 export const createWorkSchedules = async (data) => {
   try {
+    console.log("Отправка данных графика:", JSON.stringify(data, null, 2));
     const response = await fetch(`${API_BASE_URL}/work-schedules`, {
       method: "POST",
       headers: {
@@ -1782,6 +1782,7 @@ export const createWorkSchedules = async (data) => {
 
     if (!response.ok) {
       const error = await response.json();
+      console.error("Ошибка от сервера:", error);
       throw new Error(error.detail || error.message || "Ошибка при создании графика работы");
     }
 
@@ -1874,6 +1875,50 @@ export const deleteWorkSchedule = async (scheduleId) => {
 };
 
 /**
+ * Получение списка администраторов клиники
+ * @param {string} clinicId - UUID клиники
+ * @returns {Promise<Array>} - Массив администраторов
+ */
+export const getAdministrators = async (clinicId) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/administrators?clinic_id=${clinicId}`);
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || "Ошибка при получении администраторов");
+    }
+
+    const data = await response.json();
+    return data.administrators || [];
+  } catch (error) {
+    console.error("Ошибка при получении администраторов:", error);
+    throw error;
+  }
+};
+
+/**
+ * Получение настроек клиники
+ * @param {string} clinicId - UUID клиники
+ * @returns {Promise<object>} - Настройки клиники
+ */
+export const getClinicSettings = async (clinicId) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/clinics/${clinicId}/settings`);
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || "Ошибка при получении настроек клиники");
+    }
+
+    const result = await response.json();
+    return result.data || result; // Поддержка обоих форматов ответа
+  } catch (error) {
+    console.error("Ошибка при получении настроек клиники:", error);
+    throw error;
+  }
+};
+
+/**
  * Обновление настроек клиники
  * @param {string} clinicId - UUID клиники
  * @param {object} settings - Настройки для обновления
@@ -1898,6 +1943,108 @@ export const updateClinicSettings = async (clinicId, settings) => {
     return await response.json();
   } catch (error) {
     console.error("Ошибка при обновлении настроек клиники:", error);
+    throw error;
+  }
+};
+
+// ========================================
+// API для управления лимитами клиник
+// ========================================
+
+/**
+ * Получение баланса одной клиники
+ * @param {string} clientId - UUID клиники
+ * @returns {Promise<object>} - Ответ от API
+ */
+export const getClinicLimits = async (clientId) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/admin/clinics/${clientId}/limits`);
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || "Ошибка при получении лимитов клиники");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Ошибка при получении лимитов клиники:", error);
+    throw error;
+  }
+};
+
+/**
+ * Получение баланса всех клиник
+ * @returns {Promise<object>} - Ответ от API
+ */
+export const getAllClinicsLimits = async () => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/clinics/limits/all`);
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || "Ошибка при получении лимитов клиник");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Ошибка при получении лимитов клиник:", error);
+    throw error;
+  }
+};
+
+/**
+ * Обновление лимитов клиники
+ * @param {string} clientId - UUID клиники
+ * @param {object} data - Данные для обновления
+ * @param {number} data.monthly_limit_minutes - Новый месячный лимит
+ * @param {number} [data.current_usage_minutes] - Сбросить использование (опционально)
+ * @returns {Promise<object>} - Ответ от API
+ */
+export const updateClinicLimits = async (clientId, data) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/admin/clinics/${clientId}/limits`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || "Ошибка при обновлении лимитов клиники");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Ошибка при обновлении лимитов клиники:", error);
+    throw error;
+  }
+};
+
+/**
+ * Сброс использованных минут
+ * @param {string} clientId - UUID клиники
+ * @param {string} resetType - Тип сброса: "monthly", "weekly" или "both"
+ * @returns {Promise<object>} - Ответ от API
+ */
+export const resetClinicLimits = async (clientId, resetType = "monthly") => {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/admin/clinics/${clientId}/limits/reset?reset_type=${resetType}`,
+      {
+        method: "POST",
+      }
+    );
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || "Ошибка при сбросе лимитов клиники");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Ошибка при сбросе лимитов клиники:", error);
     throw error;
   }
 };

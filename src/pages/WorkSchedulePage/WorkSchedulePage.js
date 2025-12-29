@@ -11,7 +11,6 @@ const WorkSchedulePage = () => {
   const [clinics, setClinics] = useState([]);
   const [selectedClinic, setSelectedClinic] = useState(null);
   const [schedules, setSchedules] = useState([]);
-  const [administrators, setAdministrators] = useState([]);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [isLoading, setIsLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
@@ -21,10 +20,8 @@ const WorkSchedulePage = () => {
 
   // Форма для создания/редактирования
   const [formData, setFormData] = useState({
-    administrator_id: "",
     dates: [],
-    first_name: "",
-    last_name: "",
+    administrators: [{ first_name: "", last_name: "" }], // Массив администраторов
   });
 
   // Загрузка клиник при монтировании
@@ -44,7 +41,6 @@ const WorkSchedulePage = () => {
   useEffect(() => {
     if (selectedClinic) {
       loadSchedules();
-      loadAdministrators();
     }
   }, [selectedClinic, currentMonth]);
 
@@ -67,17 +63,7 @@ const WorkSchedulePage = () => {
     }
   };
 
-  const loadAdministrators = async () => {
-    try {
-      // Получаем администраторов из данных клиники
-      // Предполагается, что у клиники есть поле administrators
-      if (selectedClinic.administrators) {
-        setAdministrators(selectedClinic.administrators);
-      }
-    } catch (error) {
-      console.error("Ошибка при загрузке администраторов:", error);
-    }
-  };
+
 
   const formatDateISO = (date) => {
     const year = date.getFullYear();
@@ -124,10 +110,8 @@ const WorkSchedulePage = () => {
     setModalMode("create");
     setSelectedSchedule(null);
     setFormData({
-      administrator_id: "",
       dates: date ? [formatDateISO(date)] : [],
-      first_name: "",
-      last_name: "",
+      administrators: [{ first_name: "", last_name: "" }],
     });
     setShowModal(true);
   };
@@ -136,8 +120,8 @@ const WorkSchedulePage = () => {
     setModalMode("edit");
     setSelectedSchedule(schedule);
     setFormData({
-      first_name: schedule.first_name,
-      last_name: schedule.last_name,
+      dates: [],
+      administrators: [{ first_name: schedule.first_name, last_name: schedule.last_name }],
     });
     setShowModal(true);
   };
@@ -146,24 +130,11 @@ const WorkSchedulePage = () => {
     setShowModal(false);
     setSelectedSchedule(null);
     setFormData({
-      administrator_id: "",
       dates: [],
-      first_name: "",
-      last_name: "",
+      administrators: [{ first_name: "", last_name: "" }],
     });
   };
 
-  const handleAdministratorChange = (e) => {
-    const adminId = e.target.value;
-    const admin = administrators.find((a) => a._id === adminId);
-
-    setFormData({
-      ...formData,
-      administrator_id: adminId,
-      first_name: admin?.first_name || "",
-      last_name: admin?.last_name || "",
-    });
-  };
 
   const handleDateToggle = (date) => {
     const dateStr = formatDateISO(date);
@@ -174,24 +145,51 @@ const WorkSchedulePage = () => {
     setFormData({ ...formData, dates: newDates });
   };
 
+  const handleAddAdministrator = () => {
+    setFormData({
+      ...formData,
+      administrators: [...formData.administrators, { first_name: "", last_name: "" }],
+    });
+  };
+
+  const handleRemoveAdministrator = (index) => {
+    const newAdmins = formData.administrators.filter((_, i) => i !== index);
+    setFormData({
+      ...formData,
+      administrators: newAdmins.length > 0 ? newAdmins : [{ first_name: "", last_name: "" }],
+    });
+  };
+
+  const handleAdministratorChange = (index, field, value) => {
+    const newAdmins = [...formData.administrators];
+    newAdmins[index][field] = value;
+    setFormData({ ...formData, administrators: newAdmins });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
 
     try {
       if (modalMode === "create") {
-        await createWorkSchedules({
-          clinic_id: selectedClinic.client_id,
-          administrator_id: formData.administrator_id,
-          dates: formData.dates,
-          first_name: formData.first_name,
-          last_name: formData.last_name,
-        });
+        // Создаём записи для каждого администратора
+        for (const admin of formData.administrators) {
+          if (admin.first_name && admin.last_name) {
+            await createWorkSchedules({
+              clinic_id: selectedClinic.client_id,
+              dates: formData.dates,
+              first_name: admin.first_name,
+              last_name: admin.last_name,
+            });
+          }
+        }
         setStatusMessage("График успешно создан");
       } else {
+        // Редактирование - обновляем только одну запись
+        const admin = formData.administrators[0];
         await updateWorkSchedule(selectedSchedule._id, {
-          first_name: formData.first_name,
-          last_name: formData.last_name,
+          first_name: admin.first_name,
+          last_name: admin.last_name,
         });
         setStatusMessage("График успешно обновлён");
       }
@@ -393,25 +391,6 @@ const WorkSchedulePage = () => {
                   <>
                     <div className="mb-4">
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Администратор *
-                      </label>
-                      <select
-                        value={formData.administrator_id}
-                        onChange={handleAdministratorChange}
-                        required
-                        className="w-full p-2 border border-gray-300 rounded-md"
-                      >
-                        <option value="">-- Выберите администратора --</option>
-                        {administrators.map((admin) => (
-                          <option key={admin._id} value={admin._id}>
-                            {admin.first_name} {admin.last_name} (ID: {admin._id})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="mb-4">
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
                         Выберите даты *
                       </label>
                       <div className="grid grid-cols-7 gap-2 max-h-64 overflow-y-auto border p-2 rounded-md">
@@ -442,30 +421,66 @@ const WorkSchedulePage = () => {
                   </>
                 )}
 
+                {/* Список администраторов */}
                 <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Имя *
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.first_name}
-                    onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
-                    required
-                    className="w-full p-2 border border-gray-300 rounded-md"
-                  />
-                </div>
+                  <div className="flex justify-between items-center mb-2">
+                    <label className="block text-sm font-medium text-gray-700">
+                      Администраторы *
+                    </label>
+                    {modalMode === "create" && (
+                      <button
+                        type="button"
+                        onClick={handleAddAdministrator}
+                        className="text-sm bg-green-600 text-white px-3 py-1 rounded-md hover:bg-green-700"
+                      >
+                        ➕ Добавить администратора
+                      </button>
+                    )}
+                  </div>
 
-                <div className="mb-6">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Фамилия *
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.last_name}
-                    onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
-                    required
-                    className="w-full p-2 border border-gray-300 rounded-md"
-                  />
+                  {formData.administrators.map((admin, index) => (
+                    <div key={index} className="mb-3 p-3 border border-gray-300 rounded-md bg-gray-50">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-sm font-medium text-gray-700">
+                          Администратор {index + 1}
+                        </span>
+                        {modalMode === "create" && formData.administrators.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveAdministrator(index)}
+                            className="text-red-600 hover:text-red-800 text-sm"
+                          >
+                            ✕ Удалить
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs text-gray-600 mb-1">Имя *</label>
+                          <input
+                            type="text"
+                            value={admin.first_name}
+                            onChange={(e) => handleAdministratorChange(index, "first_name", e.target.value)}
+                            required
+                            className="w-full p-2 border border-gray-300 rounded-md"
+                            placeholder="Анастасия"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs text-gray-600 mb-1">Фамилия *</label>
+                          <input
+                            type="text"
+                            value={admin.last_name}
+                            onChange={(e) => handleAdministratorChange(index, "last_name", e.target.value)}
+                            required
+                            className="w-full p-2 border border-gray-300 rounded-md"
+                            placeholder="Иванова"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
 
                 <div className="flex space-x-4">

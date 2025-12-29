@@ -12,7 +12,11 @@ import {
   checkTranscriptionStatus,
   checkAnalysisStatus,
   checkRecommendationsStatus,
+  getClinicSettings, // Новый импорт для получения настроек
   updateClinicSettings, // Новый импорт для настроек
+  getClinicLimits, // Новый импорт для лимитов
+  updateClinicLimits, // Новый импорт для обновления лимитов
+  resetClinicLimits, // Новый импорт для сброса лимитов
 } from "../../api";
 
 const ClinicManagementPage = () => {
@@ -33,6 +37,17 @@ const ClinicManagementPage = () => {
   const [adminDetectionMethod, setAdminDetectionMethod] = useState("amocrm");
   const [isMethodLoading, setIsMethodLoading] = useState(false);
 
+  // Новые состояния для лимитов клиники
+  const [clinicLimits, setClinicLimits] = useState(null);
+  const [isLimitsLoading, setIsLimitsLoading] = useState(false);
+  const [showLimitsModal, setShowLimitsModal] = useState(false);
+  const [limitsModalMode, setLimitsModalMode] = useState("update"); // "update" или "reset"
+  const [limitsFormData, setLimitsFormData] = useState({
+    monthly_limit_minutes: 3000,
+    reset_current: false,
+    reset_type: "both",
+  });
+
   const [processes, setProcesses] = useState({
     sync: { status: 'idle', progress: 0 },
     transcribe: { status: 'idle', progress: 0 },
@@ -46,6 +61,7 @@ const ClinicManagementPage = () => {
     const fetchClinicsAndBalance = async () => {
       try {
         const clinicsData = await getClinics();
+        console.log("Загруженные клиники:", clinicsData);
         setClinics(clinicsData);
         const balanceData = await getElevenLabsBalance();
         setElevenLabsBalance(balanceData);
@@ -351,7 +367,16 @@ const ClinicManagementPage = () => {
   // Загрузка метода определения администратора при выборе клиники
   useEffect(() => {
     if (selectedClinic) {
-      setAdminDetectionMethod(selectedClinic.admin_detection_method || "amocrm");
+      const loadClinicSettings = async () => {
+        try {
+          const settings = await getClinicSettings(selectedClinic.client_id);
+          setAdminDetectionMethod(settings.admin_detection_method || "amocrm");
+        } catch (error) {
+          console.error("Ошибка при загрузке настроек:", error);
+          setAdminDetectionMethod("amocrm");
+        }
+      };
+      loadClinicSettings();
     }
   }, [selectedClinic]);
 
@@ -380,6 +405,101 @@ const ClinicManagementPage = () => {
     } finally {
       setIsMethodLoading(false);
     }
+  };
+
+  // Загрузка лимитов клиники
+  const loadClinicLimits = async (clientId) => {
+    setIsLimitsLoading(true);
+    try {
+      const data = await getClinicLimits(clientId);
+      setClinicLimits(data);
+    } catch (error) {
+      console.error("Ошибка при загрузке лимитов:", error);
+      setClinicLimits(null);
+    } finally {
+      setIsLimitsLoading(false);
+    }
+  };
+
+  // Обработчик открытия модального окна обновления лимитов
+  const handleOpenUpdateLimitsModal = () => {
+    setLimitsModalMode("update");
+    setLimitsFormData({
+      monthly_limit_minutes: clinicLimits?.monthly_limit_minutes || 3000,
+      reset_current: false,
+      reset_type: "both",
+    });
+    setShowLimitsModal(true);
+  };
+
+  // Обработчик открытия модального окна сброса лимитов
+  const handleOpenResetLimitsModal = () => {
+    setLimitsModalMode("reset");
+    setLimitsFormData({
+      ...limitsFormData,
+      reset_type: "both",
+    });
+    setShowLimitsModal(true);
+  };
+
+  // Обработчик закрытия модального окна
+  const handleCloseLimitsModal = () => {
+    setShowLimitsModal(false);
+  };
+
+  // Обработчик обновления лимитов
+  const handleUpdateLimits = async () => {
+    if (!selectedClinic) return;
+
+    setIsLimitsLoading(true);
+    try {
+      const data = {
+        monthly_limit_minutes: limitsFormData.monthly_limit_minutes,
+      };
+
+      if (limitsFormData.reset_current) {
+        data.current_usage_minutes = 0;
+      }
+
+      await updateClinicLimits(selectedClinic.client_id, data);
+      setStatusMessage("Лимиты успешно обновлены");
+      await loadClinicLimits(selectedClinic.client_id);
+      handleCloseLimitsModal();
+    } catch (error) {
+      setStatusMessage(`Ошибка при обновлении лимитов: ${error.message}`);
+    } finally {
+      setIsLimitsLoading(false);
+    }
+  };
+
+  // Обработчик сброса лимитов
+  const handleResetLimits = async () => {
+    if (!selectedClinic) return;
+
+    if (!window.confirm("Вы уверены, что хотите сбросить счётчики использования? Это действие нельзя отменить!")) {
+      return;
+    }
+
+    setIsLimitsLoading(true);
+    try {
+      await resetClinicLimits(selectedClinic.client_id, limitsFormData.reset_type);
+      setStatusMessage(`Счётчики успешно сброшены (${limitsFormData.reset_type})`);
+      await loadClinicLimits(selectedClinic.client_id);
+      handleCloseLimitsModal();
+    } catch (error) {
+      setStatusMessage(`Ошибка при сбросе лимитов: ${error.message}`);
+    } finally {
+      setIsLimitsLoading(false);
+    }
+  };
+
+  // Функция для получения класса цвета прогресс-бара
+  const getProgressBarColor = (usedMinutes, limitMinutes) => {
+    if (!limitMinutes || limitMinutes === 0) return "bg-gray-400";
+    const percent = (usedMinutes / limitMinutes) * 100;
+    if (percent >= 85) return "bg-red-600";
+    if (percent >= 60) return "bg-yellow-500";
+    return "bg-green-600";
   };
 
 
@@ -463,6 +583,8 @@ const ClinicManagementPage = () => {
     setStatusMessage("");
     setCallStats(null);
     setExportStats(null); // Сбрасываем статистику предыдущей клиники
+    setClinicLimits(null); // Сбрасываем лимиты предыдущей клиники
+    
     setIsStatsLoading(true);
     try {
       const stats = await getCallStatsForClinic(clinic.client_id);
@@ -475,6 +597,9 @@ const ClinicManagementPage = () => {
     } finally {
       setIsStatsLoading(false);
     }
+
+    // Загружаем лимиты клиники
+    loadClinicLimits(clinic.client_id);
   };
 
 
@@ -645,6 +770,79 @@ const ClinicManagementPage = () => {
                   </div>
                 </div>
 
+                {/* Отображение лимитов клиники */}
+                {isLimitsLoading ? (
+                  <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                    <p className="text-center text-gray-600">Загрузка лимитов...</p>
+                  </div>
+                ) : clinicLimits && clinicLimits.monthly_limit_minutes && clinicLimits.weekly_limit_minutes ? (
+                  <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <div className="flex justify-between items-center mb-3">
+                      <h3 className="font-semibold text-lg text-green-800">
+                        Лимиты транскрибации
+                      </h3>
+                      <div className="space-x-2">
+                        <button
+                          onClick={handleOpenUpdateLimitsModal}
+                          className="px-3 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm"
+                        >
+                          Пополнить баланс
+                        </button>
+                        <button
+                          onClick={handleOpenResetLimitsModal}
+                          className="px-3 py-1 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors text-sm"
+                        >
+                          Сбросить счётчики
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Месячный лимит */}
+                    <div className="mb-4">
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="font-medium text-gray-700">Месячный лимит</span>
+                        <span className="text-gray-600">
+                          {(clinicLimits.current_month_minutes || 0).toFixed(0)} / {clinicLimits.monthly_limit_minutes} мин
+                          ({(clinicLimits.usage_percent || 0).toFixed(1)}%)
+                        </span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-6">
+                        <div
+                          className={`h-6 rounded-full transition-all ${getProgressBarColor(clinicLimits.current_month_minutes || 0, clinicLimits.monthly_limit_minutes)}`}
+                          style={{
+                            width: `${Math.min(clinicLimits.usage_percent || 0, 100)}%`
+                          }}
+                        ></div>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Сброс: {clinicLimits.last_reset_date ? new Date(clinicLimits.last_reset_date).toLocaleString('ru-RU') : 'Не установлено'}
+                      </p>
+                    </div>
+
+                    {/* Недельный лимит */}
+                    <div>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="font-medium text-gray-700">Недельный лимит</span>
+                        <span className="text-gray-600">
+                          {(clinicLimits.current_week_minutes || 0).toFixed(0)} / {clinicLimits.weekly_limit_minutes} мин
+                          ({(clinicLimits.weekly_usage_percent || 0).toFixed(1)}%)
+                        </span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-6">
+                        <div
+                          className={`h-6 rounded-full transition-all ${getProgressBarColor(clinicLimits.current_week_minutes || 0, clinicLimits.weekly_limit_minutes)}`}
+                          style={{
+                            width: `${Math.min(clinicLimits.weekly_usage_percent || 0, 100)}%`
+                          }}
+                        ></div>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Сброс: {clinicLimits.last_week_reset_date ? new Date(clinicLimits.last_week_reset_date).toLocaleString('ru-RU') : 'Не установлено'}
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700">
                     Диапазон дат для обработки
@@ -759,6 +957,133 @@ const ClinicManagementPage = () => {
           )}
         </div>
       </div>
+
+      {/* Модальное окно для пополнения баланса */}
+      {showLimitsModal && limitsModalMode === 'update' && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h2 className="text-xl font-bold mb-4">Пополнить баланс</h2>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Месячный лимит (минуты)
+                </label>
+                <input
+                  type="number"
+                  value={limitsFormData.monthly_limit_minutes}
+                  onChange={(e) => setLimitsFormData({
+                    ...limitsFormData,
+                    monthly_limit_minutes: parseInt(e.target.value) || 0
+                  })}
+                  min="0"
+                  className="w-full p-2 border border-gray-300 rounded-md"
+                />
+              </div>
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  id="reset_current"
+                  checked={limitsFormData.reset_current}
+                  onChange={(e) => setLimitsFormData({
+                    ...limitsFormData,
+                    reset_current: e.target.checked
+                  })}
+                  className="w-4 h-4 text-blue-600"
+                />
+                <label htmlFor="reset_current" className="ml-2 text-sm text-gray-700">
+                  Сбросить текущие счётчики использования
+                </label>
+              </div>
+            </div>
+            <div className="flex space-x-3 mt-6">
+              <button
+                onClick={() => setShowLimitsModal(false)}
+                className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition-colors"
+              >
+                Отмена
+              </button>
+              <button
+                onClick={handleUpdateLimits}
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+              >
+                Обновить
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Модальное окно для сброса счётчиков */}
+      {showLimitsModal && limitsModalMode === 'reset' && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h2 className="text-xl font-bold mb-4">Сбросить счётчики</h2>
+            <div className="space-y-3">
+              <label className="flex items-center space-x-3 cursor-pointer">
+                <input
+                  type="radio"
+                  name="reset_type"
+                  value="monthly"
+                  checked={limitsFormData.reset_type === 'monthly'}
+                  onChange={(e) => setLimitsFormData({
+                    ...limitsFormData,
+                    reset_type: e.target.value
+                  })}
+                  className="w-4 h-4 text-red-600"
+                />
+                <span className="text-gray-700">Только месячный счётчик</span>
+              </label>
+              <label className="flex items-center space-x-3 cursor-pointer">
+                <input
+                  type="radio"
+                  name="reset_type"
+                  value="weekly"
+                  checked={limitsFormData.reset_type === 'weekly'}
+                  onChange={(e) => setLimitsFormData({
+                    ...limitsFormData,
+                    reset_type: e.target.value
+                  })}
+                  className="w-4 h-4 text-red-600"
+                />
+                <span className="text-gray-700">Только недельный счётчик</span>
+              </label>
+              <label className="flex items-center space-x-3 cursor-pointer">
+                <input
+                  type="radio"
+                  name="reset_type"
+                  value="both"
+                  checked={limitsFormData.reset_type === 'both'}
+                  onChange={(e) => setLimitsFormData({
+                    ...limitsFormData,
+                    reset_type: e.target.value
+                  })}
+                  className="w-4 h-4 text-red-600"
+                />
+                <span className="text-gray-700">Оба счётчика</span>
+              </label>
+            </div>
+            <div className="mt-4 p-3 bg-yellow-50 border border-yellow-300 rounded-md">
+              <p className="text-sm text-yellow-800">
+                ⚠️ Это действие нельзя отменить. Использованные минуты будут обнулены.
+              </p>
+            </div>
+            <div className="flex space-x-3 mt-6">
+              <button
+                onClick={() => setShowLimitsModal(false)}
+                className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition-colors"
+              >
+                Отмена
+              </button>
+              <button
+                onClick={handleResetLimits}
+                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
+              >
+                Сбросить
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
