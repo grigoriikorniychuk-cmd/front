@@ -22,7 +22,7 @@ const DEFAULT_TIMEOUT = 600000;
  */
 export const startCallsExport = async (params) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/calls-events/export`, {
+    const response = await apiFetch(`${API_BASE_URL}/calls-events/export`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -57,7 +57,7 @@ export const getCallsExportResults = async (clientId, startDate, endDate) => {
   console.log('[API] getCallsExportResults - URL:', url.toString());
 
   try {
-    const response = await fetch(url.toString(), {
+    const response = await apiFetch(url.toString(), {
       method: "GET",
       headers: {
         Accept: "application/json",
@@ -95,7 +95,7 @@ export const getCallsExportResults = async (clientId, startDate, endDate) => {
  */
 export const getElevenLabsBalance = async () => {
   try {
-    const response = await fetch(`${API_BASE_URL}/admin/elevenlabs-balance`, {
+    const response = await apiFetch(`${API_BASE_URL}/admin/elevenlabs-balance`, {
       method: "GET",
       headers: {
         Accept: "application/json",
@@ -115,6 +115,15 @@ export const getElevenLabsBalance = async () => {
     console.error("Ошибка при получении баланса ElevenLabs:", error);
     throw error;
   }
+};
+
+// API-ключ для авторизации запросов
+const API_KEY = process.env.REACT_APP_API_KEY;
+
+// Обёртка над fetch, автоматически добавляющая X-API-Key
+const apiFetch = (url, options = {}) => {
+  const headers = { "X-API-Key": API_KEY, ...options.headers };
+  return fetch(url, { ...options, headers });
 };
 
 // Функция задержки
@@ -137,7 +146,7 @@ const fetchWithRetry = async (
         );
       }
 
-      return await fetch(url, options);
+      return await apiFetch(url, options);
     } catch (error) {
       console.warn(
         `Запрос не удался (попытка ${attempt + 1}/${maxRetries}):`,
@@ -232,7 +241,7 @@ const handleApiError = async (
  */
 export const getLeadsByDate = async (clientId, date) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/amocrm/leads/by-date`, {
+    const response = await apiFetch(`${API_BASE_URL}/amocrm/leads/by-date`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -271,7 +280,7 @@ export const getLeadsByDateRange = async (
   includeContacts = false
 ) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/amocrm/leads/by-date-range`, {
+    const response = await apiFetch(`${API_BASE_URL}/amocrm/leads/by-date-range`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -327,7 +336,7 @@ export const getCallsByLeadId = async (clientId, leadId) => {
 
     console.log(`Запрос звонков для сделки ${leadId}: ${url.toString()}`);
 
-    const response = await fetch(url.toString(), {
+    const response = await apiFetch(url.toString(), {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
@@ -364,7 +373,7 @@ export const getCallsByLeadId = async (clientId, leadId) => {
  */
 export const getLeadContact = async (clientId, leadId) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/amocrm/lead/contact`, {
+    const response = await apiFetch(`${API_BASE_URL}/amocrm/lead/contact`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -399,7 +408,7 @@ export const getContactCalls = async (clientId, contactId) => {
   console.warn("Вызов устаревшей функции getContactCalls. Используйте getCallsByLeadId.");
   console.warn("Метод getContactCalls устарел. Используйте getLeadsFromCalls");
   try {
-    const response = await fetch(`${API_BASE_URL}/amocrm/contact/calls`, {
+    const response = await apiFetch(`${API_BASE_URL}/amocrm/contact/calls`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -466,7 +475,7 @@ export const downloadAndTranscribeCall = async (
 
     // Если не удалось найти звонок, используем старый метод
     console.log("Не удалось найти звонок в базе, используем старый API метод");
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/amocrm/contact/call/${noteId}/download-and-transcribe?client_id=${clientId}&num_speakers=2&lead_id=${leadId}&contact_id=${contactId}&is_first_contact=${isFirstContact}`,
       {
         method: "POST",
@@ -544,7 +553,7 @@ export const testTranscribeAndAnalyze = async (apiKey, file) => {
   formData.append("file", file);
   formData.append("audio", file);
 
-  const response = await fetch(`${API_BASE_URL}/test/transcribe-and-analyze`, {
+  const response = await apiFetch(`${API_BASE_URL}/test/transcribe-and-analyze`, {
     method: "POST",
     headers: {
       "X-API-Key": apiKey || "",
@@ -595,7 +604,7 @@ export const refreshClinicToken = async (
       requestBody.redirect_url = redirectUrl;
     }
 
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/admin/clinics/${clinicId}/refresh-token`,
       {
         method: "POST",
@@ -643,7 +652,7 @@ export const getCallStatsForClinic = async (clientId) => {
     url.searchParams.append('limit', '100000'); 
 
 
-    const response = await fetch(url.toString());
+    const response = await apiFetch(url.toString());
     const result = await response.json();
 
     if (!response.ok) {
@@ -681,7 +690,7 @@ export const getCallStatsForClinic = async (clientId) => {
 
 export const getClinics = async () => {
   try {
-    const response = await fetch(`${API_BASE_URL}/admin/clinics`);
+    const response = await apiFetch(`${API_BASE_URL}/admin/clinics`);
     const result = await response.json();
     if (!response.ok) {
       const errorMessage = result.message || result.detail || "Ошибка при получении списка клиник";
@@ -710,7 +719,7 @@ export const syncAndTranscribeClinicData = async (clientId, startDate, endDate) 
     syncUrl.searchParams.append('end_date_str', endDate);
     syncUrl.searchParams.append('client_id', clientId);
     
-    const syncResponse = await fetch(syncUrl.toString(), {
+    const syncResponse = await apiFetch(syncUrl.toString(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -728,7 +737,7 @@ export const syncAndTranscribeClinicData = async (clientId, startDate, endDate) 
     transcribeUrl.searchParams.append('end_date_str', endDate);
     transcribeUrl.searchParams.append('client_id', clientId);
     
-    const transcribeResponse = await fetch(transcribeUrl.toString(), {
+    const transcribeResponse = await apiFetch(transcribeUrl.toString(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -763,7 +772,7 @@ export const analyzeClinicData = async (clientId, startDate, endDate) => {
     analyzeUrl.searchParams.append('client_id', clientId);
     analyzeUrl.searchParams.append('force_analyze', 'false');
     
-    const analyzeResponse = await fetch(analyzeUrl.toString(), {
+    const analyzeResponse = await apiFetch(analyzeUrl.toString(), {
       method: 'POST',
       mode: 'cors', // Добавлено для решения проблем с CORS
       headers: {
@@ -782,7 +791,7 @@ export const analyzeClinicData = async (clientId, startDate, endDate) => {
     recommendationsUrl.searchParams.append('end_date_str', endDate);
     recommendationsUrl.searchParams.append('client_id', clientId);
     
-    const recommendationsResponse = await fetch(recommendationsUrl.toString(), {
+    const recommendationsResponse = await apiFetch(recommendationsUrl.toString(), {
       method: 'POST',
       mode: 'cors', // Добавлено для решения проблем с CORS
       headers: {
@@ -810,7 +819,7 @@ export const analyzeClinicData = async (clientId, startDate, endDate) => {
  */
 export const updateDatalensUrl = async (clinicId, datalensUrl) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/admin/clinics/${clinicId}/datalens-url`, {
+    const response = await apiFetch(`${API_BASE_URL}/admin/clinics/${clinicId}/datalens-url`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -830,7 +839,7 @@ export const updateDatalensUrl = async (clinicId, datalensUrl) => {
 
 export const registerClinic = async (clinicData) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/admin/clinics`, {
+    const response = await apiFetch(`${API_BASE_URL}/admin/clinics`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -879,7 +888,7 @@ export const generateReport = async (clientId, reportData) => {
       client_id: clientId,
     };
 
-    const response = await fetch(`${API_BASE_URL}/call/reports/generate`, {
+    const response = await apiFetch(`${API_BASE_URL}/call/reports/generate`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -920,7 +929,7 @@ export const getReports = async (clientId, params = {}) => {
     if (params.limit) queryParams.append("limit", params.limit);
     if (params.skip) queryParams.append("skip", params.skip);
 
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/call/reports?${queryParams.toString()}`,
       {
         method: "GET",
@@ -950,7 +959,7 @@ export const getReports = async (clientId, params = {}) => {
  */
 export const getReportById = async (reportId) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/call/reports/${reportId}`, {
+    const response = await apiFetch(`${API_BASE_URL}/call/reports/${reportId}`, {
       method: "GET",
       headers: {
         Accept: "application/json",
@@ -1087,7 +1096,7 @@ export const getCallsList = async (
     if (limit) queryParams.append("limit", limit);
     if (skip !== undefined) queryParams.append("skip", skip);
 
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/calls/list?${queryParams.toString()}`,
       {
         method: "GET",
@@ -1123,7 +1132,7 @@ export const downloadAndTranscribeCallById = async (
   numSpeakers = 2
 ) => {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/calls/download-and-transcribe/${callId}?num_speakers=${numSpeakers}`,
       {
         method: "POST",
@@ -1165,7 +1174,7 @@ export const downloadTranscriptionByFilename = (filename) => {
  */
 export const analyzeCallById = async (callId) => {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/call/analyze-call-new/${callId}`,
       {
         method: "POST",
@@ -1216,7 +1225,7 @@ export const generateCallReportNew = async (reportData) => {
 
     console.log('Итоговый payload для отправки:', payload);
 
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/reports/generate_call_report`,
       {
         method: "POST",
@@ -1289,7 +1298,7 @@ export const downloadExcelReport = async (startDate, endDate, clinicId) => {
   if (clinicId) queryParams.append("clinic_id", clinicId);
 
   try {
-    const response = await fetch(`${API_BASE_URL}/reports/generate-excel?${queryParams.toString()}`, {
+    const response = await apiFetch(`${API_BASE_URL}/reports/generate-excel?${queryParams.toString()}`, {
       method: "GET",
       headers: {
         "Accept": "application/json"
@@ -1517,7 +1526,7 @@ export const getLeadDetails = async (clientId, leadId) => {
     }
 
     // Если не найдено в звонках, используем старый метод
-    const response = await fetch(`${API_BASE_URL}/amocrm/leads/get`, {
+    const response = await apiFetch(`${API_BASE_URL}/amocrm/leads/get`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1580,7 +1589,7 @@ export const startSyncProcess = async (clientId, startDate, endDate) => {
     syncUrl.searchParams.append('end_date_str', endDate);
     syncUrl.searchParams.append('client_id', clientId);
     
-    const response = await fetch(syncUrl.toString(), {
+    const response = await apiFetch(syncUrl.toString(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1608,7 +1617,7 @@ export const startTranscriptionProcess = async (clientId, startDate, endDate) =>
     transcribeUrl.searchParams.append('end_date_str', endDate);
     transcribeUrl.searchParams.append('client_id', clientId);
     
-    const response = await fetch(transcribeUrl.toString(), {
+    const response = await apiFetch(transcribeUrl.toString(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1636,7 +1645,7 @@ export const startAnalysisProcess = async (clientId, startDate, endDate) => {
     analyzeUrl.searchParams.append('end_date_str', endDate);
     analyzeUrl.searchParams.append('client_id', clientId);
     
-    const response = await fetch(analyzeUrl.toString(), {
+    const response = await apiFetch(analyzeUrl.toString(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1664,7 +1673,7 @@ export const startRecommendationsProcess = async (clientId, startDate, endDate) 
     recommendationsUrl.searchParams.append('end_date_str', endDate);
     recommendationsUrl.searchParams.append('client_id', clientId);
     
-    const response = await fetch(recommendationsUrl.toString(), {
+    const response = await apiFetch(recommendationsUrl.toString(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1694,7 +1703,7 @@ export const checkTranscriptionStatus = async (clientId, startDate, endDate) => 
       client_id: clientId
     });
 
-    const response = await fetch(`${API_BASE_URL}/calls/transcribe-by-date-range-status?${params}`);
+    const response = await apiFetch(`${API_BASE_URL}/calls/transcribe-by-date-range-status?${params}`);
     
     if (!response.ok) {
       const error = await response.json();
@@ -1718,7 +1727,7 @@ export const checkAnalysisStatus = async (clientId, startDate, endDate) => {
       client_id: clientId
     });
 
-    const response = await fetch(`${API_BASE_URL}/analyze-by-date-range-status?${params}`);
+    const response = await apiFetch(`${API_BASE_URL}/analyze-by-date-range-status?${params}`);
     
     if (!response.ok) {
       const error = await response.json();
@@ -1742,7 +1751,7 @@ export const checkRecommendationsStatus = async (clientId, startDate, endDate) =
       client_id: clientId
     });
 
-    const response = await fetch(`${API_BASE_URL}/recommendations/analyze-by-date-range-status?${params}`);
+    const response = await apiFetch(`${API_BASE_URL}/recommendations/analyze-by-date-range-status?${params}`);
     
     if (!response.ok) {
       const error = await response.json();
@@ -1772,7 +1781,7 @@ export const checkRecommendationsStatus = async (clientId, startDate, endDate) =
 export const createWorkSchedules = async (data) => {
   try {
     console.log("Отправка данных графика:", JSON.stringify(data, null, 2));
-    const response = await fetch(`${API_BASE_URL}/work-schedules`, {
+    const response = await apiFetch(`${API_BASE_URL}/work-schedules`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1806,7 +1815,7 @@ export const getWorkSchedules = async (clinicId, dateFrom = null, dateTo = null)
     if (dateFrom) params.append("date_from", dateFrom);
     if (dateTo) params.append("date_to", dateTo);
 
-    const response = await fetch(`${API_BASE_URL}/work-schedules?${params}`);
+    const response = await apiFetch(`${API_BASE_URL}/work-schedules?${params}`);
 
     if (!response.ok) {
       const error = await response.json();
@@ -1831,7 +1840,7 @@ export const getWorkSchedules = async (clinicId, dateFrom = null, dateTo = null)
  */
 export const updateWorkSchedule = async (scheduleId, data) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/work-schedules/${scheduleId}`, {
+    const response = await apiFetch(`${API_BASE_URL}/work-schedules/${scheduleId}`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -1858,7 +1867,7 @@ export const updateWorkSchedule = async (scheduleId, data) => {
  */
 export const deleteWorkSchedule = async (scheduleId) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/work-schedules/${scheduleId}`, {
+    const response = await apiFetch(`${API_BASE_URL}/work-schedules/${scheduleId}`, {
       method: "DELETE",
     });
 
@@ -1881,7 +1890,7 @@ export const deleteWorkSchedule = async (scheduleId) => {
  */
 export const getAdministrators = async (clinicId) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/administrators?clinic_id=${clinicId}`);
+    const response = await apiFetch(`${API_BASE_URL}/administrators?clinic_id=${clinicId}`);
 
     if (!response.ok) {
       const error = await response.json();
@@ -1903,7 +1912,7 @@ export const getAdministrators = async (clinicId) => {
  */
 export const getClinicSettings = async (clinicId) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/clinics/${clinicId}/settings`);
+    const response = await apiFetch(`${API_BASE_URL}/clinics/${clinicId}/settings`);
 
     if (!response.ok) {
       const error = await response.json();
@@ -1927,7 +1936,7 @@ export const getClinicSettings = async (clinicId) => {
  */
 export const updateClinicSettings = async (clinicId, settings) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/clinics/${clinicId}/settings`, {
+    const response = await apiFetch(`${API_BASE_URL}/clinics/${clinicId}/settings`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -1958,7 +1967,7 @@ export const updateClinicSettings = async (clinicId, settings) => {
  */
 export const getClinicLimits = async (clientId) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/admin/clinics/${clientId}/limits`);
+    const response = await apiFetch(`${API_BASE_URL}/admin/clinics/${clientId}/limits`);
 
     if (!response.ok) {
       const error = await response.json();
@@ -1978,7 +1987,7 @@ export const getClinicLimits = async (clientId) => {
  */
 export const getAllClinicsLimits = async () => {
   try {
-    const response = await fetch(`${API_BASE_URL}/clinics/limits/all`);
+    const response = await apiFetch(`${API_BASE_URL}/clinics/limits/all`);
 
     if (!response.ok) {
       const error = await response.json();
@@ -2002,7 +2011,7 @@ export const getAllClinicsLimits = async () => {
  */
 export const updateClinicLimits = async (clientId, data) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/admin/clinics/${clientId}/limits`, {
+    const response = await apiFetch(`${API_BASE_URL}/admin/clinics/${clientId}/limits`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -2030,7 +2039,7 @@ export const updateClinicLimits = async (clientId, data) => {
  */
 export const resetClinicLimits = async (clientId, resetType = "monthly") => {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE_URL}/admin/clinics/${clientId}/limits/reset?reset_type=${resetType}`,
       {
         method: "POST",

@@ -13,6 +13,10 @@ RUN npm install
 # Копируем исходный код приложения
 COPY . .
 
+# API-ключ для сборки (передаётся через docker-compose)
+ARG REACT_APP_API_KEY
+ENV REACT_APP_API_KEY=$REACT_APP_API_KEY
+
 # Собираем приложение
 RUN npm run build
 
