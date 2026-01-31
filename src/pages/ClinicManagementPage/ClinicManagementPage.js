@@ -17,6 +17,8 @@ import {
   getClinicLimits, // Новый импорт для лимитов
   updateClinicLimits, // Новый импорт для обновления лимитов
   resetClinicLimits, // Новый импорт для сброса лимитов
+  getEfficiencyCriteria, // Импорт для критериев эффективности
+  updateEfficiencyCriteria, // Импорт для критериев эффективности
 } from "../../api";
 
 const ClinicManagementPage = () => {
@@ -56,6 +58,12 @@ const ClinicManagementPage = () => {
   });
   const [activeProcess, setActiveProcess] = useState(null);
   const [pollingIntervals, setPollingIntervals] = useState({});
+
+  // Новые состояния для критериев эффективности
+  const [efficiencyCriteria, setEfficiencyCriteria] = useState(null);
+  const [criteriaCallType, setCriteriaCallType] = useState("initial");
+  const [isCriteriaLoading, setIsCriteriaLoading] = useState(false);
+  const [showCriteriaPanel, setShowCriteriaPanel] = useState(false);
 
   useEffect(() => {
     const fetchClinicsAndBalance = async () => {
@@ -100,10 +108,10 @@ const ClinicManagementPage = () => {
       clearInterval(interval);
     });
     setPollingIntervals({});
-    
+
     // Сбрасываем активный процесс
     setActiveProcess(null);
-    
+
     // Сбрасываем все состояния процессов к idle
     setProcesses({
       sync: { status: 'idle', progress: 0 },
@@ -133,11 +141,11 @@ const ClinicManagementPage = () => {
     const intervalId = setInterval(async () => {
       try {
         const statusData = await statusFunction(clientId, startDate, endDate);
-        
-        
+
+
         // Обновляем прогресс
         updateProgress(processType, statusData.progress_percentage || 0);
-        
+
         // Обновляем статусное сообщение во время выполнения
         if (processType === 'recommendations') {
           // Для рекомендаций показываем статус на основе analysis_available
@@ -150,21 +158,21 @@ const ClinicManagementPage = () => {
             transcribe: `Транскрибация в процессе... ${statusData.progress_percentage || 0}%`,
             analyze: `Анализ звонков в процессе... ${statusData.progress_percentage || 0}%`
           };
-          
+
           if (statusData.overall_status === 'running' || statusData.overall_status === 'partial') {
             setStatusMessage(progressMessages[processType] || `Процесс в работе... ${statusData.progress_percentage || 0}%`);
           }
         }
-        
+
         // Проверяем завершение
-        const isCompleted = processType === 'recommendations' 
+        const isCompleted = processType === 'recommendations'
           ? statusData.analysis_available === true
           : statusData.overall_status === 'completed';
-          
+
         if (isCompleted) {
           setProcessStatus(processType, 'completed');
           setActiveProcess(null);
-          
+
           // Обновляем статусное сообщение в зависимости от процесса
           const completionMessages = {
             transcribe: 'Транскрибация звонков успешно завершена!',
@@ -177,7 +185,7 @@ const ClinicManagementPage = () => {
           if (processType === 'transcribe') {
             getElevenLabsBalance().then(setElevenLabsBalance).catch(console.error);
           }
-          
+
           clearInterval(intervalId);
           setPollingIntervals(prev => {
             const newIntervals = { ...prev };
@@ -187,7 +195,7 @@ const ClinicManagementPage = () => {
         } else if (statusData.overall_status === 'partial' && statusData.progress_percentage === 100) {
           setProcessStatus(processType, 'completed');
           setActiveProcess(null);
-          
+
           // Обновляем статусное сообщение в зависимости от процесса
           const completionMessages = {
             transcribe: 'Транскрибация звонков завершена!',
@@ -200,7 +208,7 @@ const ClinicManagementPage = () => {
           if (processType === 'transcribe') {
             getElevenLabsBalance().then(setElevenLabsBalance).catch(console.error);
           }
-          
+
           clearInterval(intervalId);
           setPollingIntervals(prev => {
             const newIntervals = { ...prev };
@@ -288,7 +296,7 @@ const ClinicManagementPage = () => {
 
       await startTranscriptionProcess(selectedClinic.client_id, formattedFrom, formattedTo);
       setStatusMessage("Транскрибация запущена. Отслеживание прогресса...");
-      
+
       // Запускаем отслеживание статуса
       startStatusPolling('transcribe', selectedClinic.client_id, formattedFrom, formattedTo);
 
@@ -313,7 +321,7 @@ const ClinicManagementPage = () => {
 
       await startAnalysisProcess(selectedClinic.client_id, formattedFrom, formattedTo);
       setStatusMessage("Анализ запущен. Отслеживание прогресса...");
-      
+
       // Начинаем отслеживание статуса
       startStatusPolling('analyze', selectedClinic.client_id, formattedFrom, formattedTo);
     } catch (error) {
@@ -336,7 +344,7 @@ const ClinicManagementPage = () => {
       const formattedTo = formatDateForApi(dateRange.to);
 
       const result = await startRecommendationsProcess(selectedClinic.client_id, formattedFrom, formattedTo);
-      
+
       // Анализ рекомендаций работает синхронно - сразу показываем завершение
       if (result && result.message && result.message.includes('завершен')) {
         setProcessStatus('recommendations', 'completed');
@@ -391,10 +399,10 @@ const ClinicManagementPage = () => {
       });
       setAdminDetectionMethod(method);
       setStatusMessage(`Метод определения администратора изменён на: ${method === "amocrm" ? "AmoCRM" : "AI + График работы"}`);
-      
+
       // Обновляем клинику в списке
-      const updatedClinics = clinics.map(c => 
-        c.client_id === selectedClinic.client_id 
+      const updatedClinics = clinics.map(c =>
+        c.client_id === selectedClinic.client_id
           ? { ...c, admin_detection_method: method }
           : c
       );
@@ -404,6 +412,54 @@ const ClinicManagementPage = () => {
       setStatusMessage(`Ошибка при изменении метода: ${error.message}`);
     } finally {
       setIsMethodLoading(false);
+    }
+  };
+
+  // Загрузка критериев эффективности
+  const loadEfficiencyCriteria = async (clientId, callType) => {
+    setIsCriteriaLoading(true);
+    try {
+      const data = await getEfficiencyCriteria(clientId, callType);
+      setEfficiencyCriteria(data);
+    } catch (error) {
+      console.error("Ошибка при загрузке критериев:", error);
+      setStatusMessage(`Ошибка при загрузке критериев: ${error.message}`);
+    } finally {
+      setIsCriteriaLoading(false);
+    }
+  };
+
+  // Обработчик изменения значения в критерии
+  const handleCriteriaChange = (field, type, value) => {
+    setEfficiencyCriteria(prev => ({
+      ...prev,
+      [field]: {
+        ...prev[field],
+        [type]: value
+      }
+    }));
+  };
+
+  // Сохранение критериев
+  const handleSaveCriteria = async () => {
+    if (!selectedClinic || !efficiencyCriteria) return;
+
+    setIsCriteriaLoading(true);
+    try {
+      await updateEfficiencyCriteria(efficiencyCriteria);
+      setStatusMessage("Критерии эффективности успешно сохранены!");
+    } catch (error) {
+      setStatusMessage(`Ошибка при сохранении критериев: ${error.message}`);
+    } finally {
+      setIsCriteriaLoading(false);
+    }
+  };
+
+  // Переключение типа звонка в критериях
+  const handleCriteriaTypeChange = (type) => {
+    setCriteriaCallType(type);
+    if (selectedClinic) {
+      loadEfficiencyCriteria(selectedClinic.client_id, type);
     }
   };
 
@@ -554,7 +610,7 @@ const ClinicManagementPage = () => {
     }
 
     const baseClasses = "py-2 px-4 rounded-md font-medium transition-colors";
-    
+
     const statusClasses = {
       idle: "bg-blue-600 text-white hover:bg-blue-700",
       running: "bg-yellow-500 text-white cursor-not-allowed",
@@ -577,14 +633,14 @@ const ClinicManagementPage = () => {
   const handleSelectClinic = async (clinic) => {
     // Сбрасываем состояния процессов при выборе новой клиники
     resetProcessStates();
-    
+
     setSelectedClinic(clinic);
     setDatalensUrl(clinic.datalens_dashboard_url || "");
     setStatusMessage("");
     setCallStats(null);
     setExportStats(null); // Сбрасываем статистику предыдущей клиники
     setClinicLimits(null); // Сбрасываем лимиты предыдущей клиники
-    
+
     setIsStatsLoading(true);
     try {
       const stats = await getCallStatsForClinic(clinic.client_id);
@@ -630,7 +686,7 @@ const ClinicManagementPage = () => {
       <h1 className="text-3xl font-bold text-center mb-8">
         Управление клиниками
       </h1>
-      
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-7xl mx-auto">
         {/* Левая колонка: Баланс и Список клиник */}
         <div className="md:col-span-1 space-y-6">
@@ -659,20 +715,19 @@ const ClinicManagementPage = () => {
           <div className="bg-white p-6 rounded-lg shadow-md">
             <h2 className="text-xl font-semibold mb-4">Список клиник</h2>
             <ul>
-            {clinics.map((clinic) => (
-              <li
-                key={clinic.id}
-                onClick={() => handleSelectClinic(clinic)}
-                className={`p-3 rounded-md cursor-pointer transition-colors mb-2 ${
-                  selectedClinic?.id === clinic.id
-                    ? "bg-blue-500 text-white"
-                    : "hover:bg-gray-100"
-                }`}
-              >
-                {clinic.name}
-              </li>
-            ))}
-          </ul>
+              {clinics.map((clinic) => (
+                <li
+                  key={clinic.id}
+                  onClick={() => handleSelectClinic(clinic)}
+                  className={`p-3 rounded-md cursor-pointer transition-colors mb-2 ${selectedClinic?.id === clinic.id
+                      ? "bg-blue-500 text-white"
+                      : "hover:bg-gray-100"
+                    }`}
+                >
+                  {clinic.name}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 
@@ -870,7 +925,7 @@ const ClinicManagementPage = () => {
                   {/* Новая система процессов с отдельными кнопками */}
                   <div className="mt-4">
                     <h4 className="font-semibold text-gray-700 mb-4">Обработка данных по этапам:</h4>
-                    
+
                     {/* Сетка кнопок 2x2 */}
                     <div className="grid grid-cols-2 gap-3 mb-4">
                       {/* Кнопка 1: Синхронизация с AmoCRM */}
@@ -938,6 +993,108 @@ const ClinicManagementPage = () => {
                   >
                     {isUrlLoading ? "Обновление..." : "Обновить URL дашборда"}
                   </button>
+                </div>
+
+                {/* Раздел настройки эффективности */}
+                <div className="pt-4 border-t border-gray-200">
+                  <button
+                    onClick={() => {
+                      setShowCriteriaPanel(!showCriteriaPanel);
+                      if (!showCriteriaPanel && selectedClinic) {
+                        loadEfficiencyCriteria(selectedClinic.client_id, criteriaCallType);
+                      }
+                    }}
+                    className="w-full flex items-center justify-between p-4 bg-indigo-50 border border-indigo-200 rounded-lg text-indigo-800 font-semibold hover:bg-indigo-100 transition-colors"
+                  >
+                    <span className="flex items-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                      </svg>
+                      Настройка критериев эффективности
+                    </span>
+                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-5 w-5 transform transition-transform ${showCriteriaPanel ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+
+                  {showCriteriaPanel && (
+                    <div className="mt-4 p-4 bg-white border border-indigo-100 rounded-lg shadow-inner">
+                      <div className="flex items-center space-x-4 mb-6">
+                        <span className="text-sm font-medium text-gray-700">Тип звонка:</span>
+                        <div className="flex bg-gray-100 rounded-lg p-1">
+                          {[
+                            { id: "initial", label: "Первичный" },
+                            { id: "secondary", label: "Вторичный" },
+                            { id: "confirmation", label: "Подтверждение" }
+                          ].map(type => (
+                            <button
+                              key={type.id}
+                              onClick={() => handleCriteriaTypeChange(type.id)}
+                              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${criteriaCallType === type.id
+                                  ? "bg-white text-indigo-600 shadow-sm"
+                                  : "text-gray-500 hover:text-gray-700"
+                                }`}
+                            >
+                              {type.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {isCriteriaLoading ? (
+                        <div className="py-10 text-center text-gray-400">Загрузка критериев...</div>
+                      ) : efficiencyCriteria ? (
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {Object.entries(efficiencyCriteria)
+                              .filter(([key]) => !["_id", "client_id", "call_type"].includes(key))
+                              .map(([key, value]) => (
+                                <div key={key} className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                                  <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
+                                    {key.replace(/_/g, ' ')}
+                                  </label>
+                                  <div className="grid grid-cols-2 gap-3">
+                                    <div>
+                                      <span className="text-[10px] text-green-600 font-semibold uppercase">Эффективно</span>
+                                      <input
+                                        type="text"
+                                        value={value.effective_range}
+                                        onChange={(e) => handleCriteriaChange(key, 'effective_range', e.target.value)}
+                                        placeholder="7-10"
+                                        className="w-full mt-1 p-1.5 text-sm border border-green-200 rounded bg-green-50 outline-none focus:border-green-400"
+                                      />
+                                    </div>
+                                    <div>
+                                      <span className="text-[10px] text-red-600 font-semibold uppercase">Неэффективно</span>
+                                      <input
+                                        type="text"
+                                        value={value.ineffective_range}
+                                        onChange={(e) => handleCriteriaChange(key, 'ineffective_range', e.target.value)}
+                                        placeholder="0-3"
+                                        className="w-full mt-1 p-1.5 text-sm border border-red-200 rounded bg-red-50 outline-none focus:border-red-400"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                          </div>
+
+                          <div className="pt-4 flex justify-end">
+                            <button
+                              onClick={handleSaveCriteria}
+                              className="px-6 py-2 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 shadow-lg transition-all"
+                            >
+                              Сохранить настройки
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center py-10 text-gray-500 italic">
+                          Настройки для этого типа звонка еще не созданы. Отредактируйте поля выше и нажмите сохранить.
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 

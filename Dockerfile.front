@@ -24,10 +24,8 @@ RUN npm run build
 RUN mv build html
 
 # Создаем директорию для размещения файлов
-RUN mkdir -p /var/www/medai.mlab-electronics.ru
-
-# Копируем HTML-файлы в нужную директорию
-# Если директория уже существует, заменяем её содержимое
-CMD rm -rf /var/www/medai.mlab-electronics.ru/html && \
-    cp -r /app/html /var/www/medai.mlab-electronics.ru/ && \
-    echo "Deployment complete. HTML files copied to /var/www/medai.mlab-electronics.ru/html"
+RUN mkdir -p /var/www/ai-osnova.ru                                                                                                                                                                           
+                                                                                                                                                                                                               
+ CMD rm -rf /var/www/ai-osnova.ru/html && \                                                                                                                                                                   
+    cp -r /app/html /var/www/ai-osnova.ru/ && \                                                                                                                                                              
+    echo "Deployment complete. HTML files copied to /var/www/ai-osnova.ru/html"     

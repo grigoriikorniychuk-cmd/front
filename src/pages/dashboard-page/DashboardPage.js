@@ -1,320 +1,334 @@
-import React, { useState, useEffect } from 'react';
-import { getAllCallsFromDb } from '../../api';
+import React, { useState, useEffect, useMemo } from 'react';
+import { getAllCallsFromDb, getClinics } from '../../api';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { PieChart } from '@mui/x-charts/PieChart';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 
-// Определяем темную тему для графиков, чтобы они сочетались с остальным интерфейсом
+// Определяем темную тему для MUI компонентов
 const darkTheme = createTheme({
   palette: {
     mode: 'dark',
+    primary: {
+      main: '#3b82f6',
+    },
+    background: {
+      default: '#111827',
+      paper: '#1f2937',
+    },
   },
 });
 
-// Компонент-обертка для графика с заголовком
-const ChartContainer = ({ title, children }) => {
-  return (
-    <div className="bg-gray-800 p-4 rounded-lg shadow">
-      <h3 className="text-xl font-semibold mb-4 text-white text-center">{title}</h3>
-      {children}
-    </div>
-  );
-};
+const ChartContainer = ({ title, children }) => (
+  <div className="bg-gray-800 p-4 rounded-xl shadow-lg border border-gray-700">
+    <h3 className="text-lg font-semibold mb-4 text-white text-center">{title}</h3>
+    {children}
+  </div>
+);
 
 const DashboardPage = () => {
   const [callsData, setCallsData] = useState([]);
+  const [clinics, setClinics] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // TODO: Добавить инпуты для startDate, endDate, clientId
-  const exampleFilters = {
-    startDate: '16.05.2025', // Пример даты
-    endDate: '21.05.2025',   // Пример даты
-    clientId: '906c06fb-1844-4892-9dc6-6a4e30129fdf' // Пример ID клиента
+  // Состояние фильтров
+  const [filters, setFilters] = useState({
+    clientId: '',
+    startDate: new Date(new Date().setDate(new Date().getDate() - 7)).toISOString().split('T')[0].split('-').reverse().join('.'), // 7 дней назад
+    endDate: new Date().toISOString().split('T')[0].split('-').reverse().join('.'),
+    isEffective: 'all',
+  });
+
+  // Загрузка списка клиник при монтаже
+  useEffect(() => {
+    const fetchClinicsList = async () => {
+      try {
+        const data = await getClinics();
+        setClinics(data || []);
+        if (data && data.length > 0 && !filters.clientId) {
+          setFilters(prev => ({ ...prev, clientId: data[0].client_id }));
+        }
+      } catch (err) {
+        console.error('Ошибка при загрузке клиник:', err);
+      }
+    };
+    fetchClinicsList();
+  }, []);
+
+  const fetchData = async () => {
+    if (!filters.clientId) return;
+
+    setLoading(true);
+    setError(null);
+    try {
+      const apiFilters = {};
+      if (filters.isEffective === 'true') apiFilters.is_effective = true;
+      if (filters.isEffective === 'false') apiFilters.is_effective = false;
+
+      const response = await getAllCallsFromDb(
+        filters.clientId,
+        200, // limit
+        0,   // skip
+        filters.startDate,
+        filters.endDate,
+        apiFilters
+      );
+
+      if (response && response.data && response.data.calls) {
+        setCallsData(response.data.calls);
+      } else {
+        setCallsData([]);
+      }
+    } catch (err) {
+      setError('Ошибка при загрузке данных: ' + err.message);
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        // Используем getAllCallsFromDb для получения данных
-        const response = await getAllCallsFromDb(exampleFilters.startDate, exampleFilters.endDate, exampleFilters.clientId);
-        if (response && response.data && response.data.calls) {
-          setCallsData(response.data.calls);
-        } else {
-          setCallsData([]);
-          console.warn('Data received is not in expected format:', response);
-        }
-      } catch (err) {
-        setError('Ошибка при загрузке данных для дашборда: ' + err.message);
-        console.error(err);
-      }
-      setLoading(false);
-    };
-
     fetchData();
-  }, [exampleFilters.startDate, exampleFilters.endDate, exampleFilters.clientId]);
+  }, [filters.clientId, filters.startDate, filters.endDate, filters.isEffective]);
 
-  const processCallsByDay = (calls) => {
-    if (!calls || calls.length === 0) return [];
-    const countsByDay = calls.reduce((acc, call) => {
-      const day = call.created_date_for_filtering; // 'YYYY-MM-DD'
-      if (day) {
-        acc[day] = (acc[day] || 0) + 1;
-      }
-      return acc;
-    }, {});
-
-    return Object.entries(countsByDay)
-      .map(([day, count]) => ({ day, calls: count }))
-      .sort((a, b) => new Date(a.day) - new Date(b.day)); // Сортируем по дате
+  // Обработчики фильтров
+  const handleFilterChange = (e) => {
+    const { name, value } = e.target;
+    setFilters(prev => ({ ...prev, [name]: value }));
   };
 
-  const callsByDayData = processCallsByDay(callsData);
+  // Процессинг данных для графиков
+  const chartData = useMemo(() => {
+    if (!callsData.length) return { byDay: [], avgScore: [], types: [], satisfaction: [], conversion: [] };
 
-  const processAverageScoreByDay = (calls) => {
-    if (!calls || calls.length === 0) return [];
-    const dailyScores = calls.reduce((acc, call) => {
-      const day = call.created_date_for_filtering;
-      const score = parseFloat(call.overall_score);
+    // Звонки по дням и средний балл
+    const dailyData = callsData.reduce((acc, call) => {
+      const day = call.created_date_for_filtering || 'Unknown';
+      const score = parseFloat(call.metrics?.overall_score);
 
-      if (day && !isNaN(score)) {
-        if (!acc[day]) {
-          acc[day] = { totalScore: 0, count: 0 };
-        }
+      if (!acc[day]) acc[day] = { day, calls: 0, totalScore: 0, scoreCount: 0 };
+      acc[day].calls += 1;
+      if (!isNaN(score)) {
         acc[day].totalScore += score;
-        acc[day].count += 1;
+        acc[day].scoreCount += 1;
       }
       return acc;
     }, {});
 
-    return Object.entries(dailyScores)
-      .map(([day, data]) => ({ day, averageScore: parseFloat((data.totalScore / data.count).toFixed(1)) }))
-      .sort((a, b) => new Date(a.day) - new Date(b.day));
-  };
+    const sortedDaily = Object.values(dailyData).sort((a, b) => new Date(a.day) - new Date(b.day));
 
-  const averageScoreByDayData = processAverageScoreByDay(callsData);
-
-  const processCallTypes = (calls) => {
-    if (!calls || calls.length === 0) return [];
-    const callTypeCounts = calls.reduce((acc, call) => {
-      const type = call.metrics?.call_type_classification;
-      if (type) {
-        acc[type] = (acc[type] || 0) + 1;
-      }
+    // Типы звонков
+    const typeCounts = callsData.reduce((acc, call) => {
+      const type = call.metrics?.call_type_classification || 'Не определен';
+      acc[type] = (acc[type] || 0) + 1;
       return acc;
     }, {});
 
-    // Определим цвета для наглядности, можно расширить при необходимости
-    const colors = ['#3b82f6', '#10b981', '#f97316', '#8b5cf6', '#ec4899'];
-    let idCounter = 0;
-
-    return Object.entries(callTypeCounts).map(([type, count]) => ({
-      id: idCounter++,
-      value: count,
-      label: type.charAt(0).toUpperCase() + type.slice(1), // Делаем первую букву заглавной
-      color: colors[idCounter -1 % colors.length] // Цикличное использование цветов
-    }));
-  };
-
-  const callTypesData = processCallTypes(callsData);
-
-  const processCustomerSatisfaction = (calls) => {
-    if (!calls || calls.length === 0) return [];
-    const satisfactionCounts = calls.reduce((acc, call) => {
-      const satisfaction = call.metrics?.customer_satisfaction?.toLowerCase(); // Приводим к нижнему регистру для унификации
-      if (satisfaction) {
-        acc[satisfaction] = (acc[satisfaction] || 0) + 1;
-      }
+    // Удовлетворенность
+    const satCounts = callsData.reduce((acc, call) => {
+      const sat = call.metrics?.customer_satisfaction?.toLowerCase() || 'unknown';
+      acc[sat] = (acc[sat] || 0) + 1;
       return acc;
     }, {});
 
-    // Маппинг и цвета (можно настроить)
-    const satisfactionMap = {
-      'low': { label: 'Недоволен', color: '#ef4444' }, // red-500
-      'medium': { label: 'Нейтрально', color: '#f59e0b' }, // amber-500
-      'high': { label: 'Доволен', color: '#22c55e' },    // green-500
-      // Добавь другие значения, если они есть
+    // Конверсия
+    const convCounts = callsData.reduce((acc, call) => {
+      const isConv = call.metrics?.conversion === true;
+      acc[isConv ? 'yes' : 'no'] += 1;
+      return acc;
+    }, { yes: 0, no: 0 });
+
+    return {
+      byDay: sortedDaily.map(d => ({ day: d.day, calls: d.calls })),
+      avgScore: sortedDaily.filter(d => d.scoreCount > 0).map(d => ({ day: d.day, averageScore: parseFloat((d.totalScore / d.scoreCount).toFixed(1)) })),
+      types: Object.entries(typeCounts).map(([label, value], id) => ({ id, value, label })),
+      satisfaction: [
+        { id: 0, value: satCounts.high || 0, label: 'Доволен', color: '#10b981' },
+        { id: 1, value: satCounts.medium || 0, label: 'Нейтрально', color: '#f59e0b' },
+        { id: 2, value: satCounts.low || 0, label: 'Недоволен', color: '#ef4444' },
+      ].filter(i => i.value > 0),
+      conversion: [
+        { id: 0, value: convCounts.yes, label: 'Запись', color: '#10b981' },
+        { id: 1, value: convCounts.no, label: 'Нет записи', color: '#ef4444' },
+      ].filter(i => i.value > 0)
     };
-    const defaultColor = '#6b7280'; // gray-500
+  }, [callsData]);
 
-    let idCounter = 0;
-    return Object.entries(satisfactionCounts).map(([level, count]) => ({
-      id: idCounter++,
-      value: count,
-      label: satisfactionMap[level]?.label || (level.charAt(0).toUpperCase() + level.slice(1)),
-      color: satisfactionMap[level]?.color || defaultColor,
-    }));
-  };
-
-  const customerSatisfactionData = processCustomerSatisfaction(callsData);
-
-  const processConversion = (calls) => {
-    if (!calls || calls.length === 0) return [];
-    let converted = 0;
-    let notConverted = 0;
-    calls.forEach(call => {
-      if (call.metrics?.conversion === true) {
-        converted++;
-      } else {
-        notConverted++; // Считаем и false, и undefined/null как неконвертированные
-      }
-    });
-
-    return [
-      { id: 0, value: converted, label: 'Конверсия есть', color: '#22c55e' }, // green-500
-      { id: 1, value: notConverted, label: 'Конверсии нет', color: '#ef4444' }, // red-500
-    ].filter(item => item.value > 0); // Показываем только если есть данные
-  };
-
-  const conversionData = processConversion(callsData);
-
-  // TODO: Логика для графика распределения оценок по критериям
-
-  if (loading) {
-    return <div className="text-center py-10">Загрузка данных для дашборда...</div>;
-  }
-
-  if (error) {
-    return <div className="text-center py-10 text-red-500">{error}</div>;
-  }
+  if (error) return <div className="text-center py-10 text-red-500">{error}</div>;
 
   return (
     <ThemeProvider theme={darkTheme}>
-      <CssBaseline /> {/* Для корректного применения темной темы MUI */}
-      <div className="space-y-6">
-        <h2 className="text-3xl font-semibold text-white">Дашборд</h2>
+      <CssBaseline />
+      <div className="space-y-6 pb-12">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <h2 className="text-3xl font-bold text-white">Дашборд эффективности</h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {callsByDayData.length > 0 ? (
-            <ChartContainer title="Количество звонков по дням">
-              <BarChart
-                dataset={callsByDayData}
-                xAxis={[{
-                  scaleType: 'band',
-                  dataKey: 'day',
-                  tickLabelStyle: { angle: -45, textAnchor: 'end', fontSize: 10 }, // Наклон меток для лучшей читаемости
-                }]}
-                series={[{
-                  dataKey: 'calls',
-                  label: 'Количество звонков',
-                  color: '#60a5fa', // Tailwind blue-400
-                }]}
-                height={300} // Можно настроить высоту
-                margin={{ top: 30, bottom: 70, left: 50, right: 20 }} // Отступы для меток
-                //slotProps={{ legend: { hidden: true } }} // Можно скрыть легенду, если она не нужна
-              />
-            </ChartContainer>
-          ) : (
-            <ChartContainer title="Количество звонков по дням">
-              <div className="h-64 flex items-center justify-center text-gray-400">
-                Нет данных для отображения
-              </div>
-            </ChartContainer>
-          )}
+          {/* Панель фильтров */}
+          <div className="flex flex-wrap items-center gap-3 bg-gray-800 p-3 rounded-xl border border-gray-700">
+            <select
+              name="clientId"
+              value={filters.clientId}
+              onChange={handleFilterChange}
+              className="bg-gray-700 text-white text-sm rounded-lg px-3 py-2 outline-none border border-gray-600 focus:border-blue-500"
+            >
+              <option value="">Выберите клинику</option>
+              {clinics.map(c => <option key={c.client_id} value={c.client_id}>{c.name}</option>)}
+            </select>
 
-          {averageScoreByDayData.length > 0 ? (
-            <ChartContainer title="Средний Overall Score по дням">
-              <BarChart
-                dataset={averageScoreByDayData}
-                xAxis={[{
-                  scaleType: 'band',
-                  dataKey: 'day',
-                  tickLabelStyle: { angle: -45, textAnchor: 'end', fontSize: 10 },
-                }]}
-                series={[{
-                  dataKey: 'averageScore',
-                  label: 'Средний Score',
-                  color: '#84cc16', // Tailwind lime-500
-                }]}
-                yAxis={[{ label: 'Score' }]} // Добавим метку для оси Y
-                height={300}
-                margin={{ top: 30, bottom: 70, left: 50, right: 20 }}
-              />
-            </ChartContainer>
-          ) : (
-            <ChartContainer title="Средний Overall Score по дням">
-              <div className="h-64 flex items-center justify-center text-gray-400">
-                Нет данных для отображения
-              </div>
-            </ChartContainer>
-          )}
+            <input
+              type="text"
+              name="startDate"
+              value={filters.startDate}
+              onChange={handleFilterChange}
+              placeholder="ДД.ММ.ГГГГ"
+              className="bg-gray-700 text-white text-sm rounded-lg px-3 py-2 w-32 outline-none border border-gray-600 focus:border-blue-500"
+            />
+            <span className="text-gray-500">-</span>
+            <input
+              type="text"
+              name="endDate"
+              value={filters.endDate}
+              onChange={handleFilterChange}
+              placeholder="ДД.ММ.ГГГГ"
+              className="bg-gray-700 text-white text-sm rounded-lg px-3 py-2 w-32 outline-none border border-gray-600 focus:border-blue-500"
+            />
 
-          {callTypesData.length > 0 ? (
-            <ChartContainer title="Типы звонков">
-              <PieChart
-                series={[
-                  {
-                    data: callTypesData,
-                    highlightScope: { faded: 'global', highlighted: 'item' },
-                    faded: { innerRadius: 30, additionalRadius: -30, color: 'gray' },
-                    // Можно добавить valueFormatter для отображения процентов или значений
-                    // valueFormatter: (item) => `${item.value} (${((item.value / callTypesData.reduce((sum, i) => sum + i.value, 0)) * 100).toFixed(1)}%)`,
-                  },
-                ]}
-                height={300} // Высота графика
-                margin={{ top: 20, bottom: 20, left: 20, right: 20 }}
-                // slotProps={{ legend: { direction: 'row', position: { vertical: 'bottom', horizontal: 'middle' } } }} // Настройка легенды
-              />
-            </ChartContainer>
-          ) : (
-            <ChartContainer title="Типы звонков">
-              <div className="h-64 flex items-center justify-center text-gray-400">
-                Нет данных для отображения
-              </div>
-            </ChartContainer>
-          )}
+            <select
+              name="isEffective"
+              value={filters.isEffective}
+              onChange={handleFilterChange}
+              className="bg-gray-700 text-white text-sm rounded-lg px-3 py-2 outline-none border border-gray-600 focus:border-blue-500"
+            >
+              <option value="all">Все звонки</option>
+              <option value="true">Только эффективные</option>
+              <option value="false">Только неэффективные</option>
+            </select>
 
-          {customerSatisfactionData.length > 0 ? (
-            <ChartContainer title="Уровень удовлетворенности клиентов">
-              <PieChart
-                series={[
-                  {
-                    data: customerSatisfactionData,
-                    highlightScope: { faded: 'global', highlighted: 'item' },
-                    faded: { innerRadius: 30, additionalRadius: -30, color: 'gray' },
-                  },
-                ]}
-                height={300}
-                margin={{ top: 20, bottom: 20, left: 20, right: 20 }}
-              />
-            </ChartContainer>
-          ) : (
-            <ChartContainer title="Уровень удовлетворенности клиентов">
-              <div className="h-64 flex items-center justify-center text-gray-400">
-                Нет данных для отображения
-              </div>
-            </ChartContainer>
-          )}
-
-          {conversionData.length > 0 ? (
-            <ChartContainer title="Конверсия">
-              <PieChart
-                series={[
-                  {
-                    data: conversionData,
-                    highlightScope: { faded: 'global', highlighted: 'item' },
-                    faded: { innerRadius: 30, additionalRadius: -30, color: 'gray' },
-                  },
-                ]}
-                height={300}
-                margin={{ top: 20, bottom: 20, left: 20, right: 20 }}
-              />
-            </ChartContainer>
-          ) : (
-            <ChartContainer title="Конверсия">
-              <div className="h-64 flex items-center justify-center text-gray-400">
-                Нет данных для отображения
-              </div>
-            </ChartContainer>
-          )}
+            <button
+              onClick={fetchData}
+              className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+            >
+              Применить
+            </button>
+          </div>
         </div>
 
-        {/* <pre className="bg-gray-800 p-4 rounded-lg text-xs whitespace-pre-wrap">
-          {JSON.stringify(callsData, null, 2)}
-        </pre> */}
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-20 space-y-4">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+            <p className="text-gray-400">Загрузка данных...</p>
+          </div>
+        ) : (
+          <>
+            {/* Графики */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <ChartContainer title="Звонки по дням">
+                <BarChart
+                  dataset={chartData.byDay}
+                  xAxis={[{ scaleType: 'band', dataKey: 'day', tickLabelStyle: { angle: -45, textAnchor: 'end', fontSize: 10 } }]}
+                  series={[{ dataKey: 'calls', color: '#3b82f6' }]}
+                  height={240}
+                  margin={{ top: 10, bottom: 60, left: 40, right: 10 }}
+                />
+              </ChartContainer>
+
+              <ChartContainer title="Средний балл">
+                <BarChart
+                  dataset={chartData.avgScore}
+                  xAxis={[{ scaleType: 'band', dataKey: 'day', tickLabelStyle: { angle: -45, textAnchor: 'end', fontSize: 10 } }]}
+                  series={[{ dataKey: 'averageScore', color: '#10b981' }]}
+                  height={240}
+                  margin={{ top: 10, bottom: 60, left: 40, right: 10 }}
+                />
+              </ChartContainer>
+
+              <ChartContainer title="Конверсия">
+                <PieChart
+                  series={[{ data: chartData.conversion, innerRadius: 40, paddingAngle: 5, cornerRadius: 5 }]}
+                  height={240}
+                />
+              </ChartContainer>
+
+              <ChartContainer title="Типы звонков">
+                <PieChart
+                  series={[{ data: chartData.types, innerRadius: 40, paddingAngle: 2 }]}
+                  height={240}
+                />
+              </ChartContainer>
+
+              <ChartContainer title="Удовлетворенность">
+                <PieChart
+                  series={[{ data: chartData.satisfaction, innerRadius: 40 }]}
+                  height={240}
+                />
+              </ChartContainer>
+            </div>
+
+            {/* Таблица звонков */}
+            <div className="bg-gray-800 rounded-xl shadow-lg border border-gray-700 overflow-hidden">
+              <div className="p-4 border-b border-gray-700 flex justify-between items-center">
+                <h3 className="text-xl font-semibold text-white">Список звонков</h3>
+                <span className="text-sm text-gray-400">Найдено: {callsData.length}</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-gray-900/50 text-gray-400 text-xs uppercase tracking-wider">
+                      <th className="p-4 font-medium">Дата и время</th>
+                      <th className="p-4 font-medium">Администратор</th>
+                      <th className="p-4 font-medium">Тип</th>
+                      <th className="p-4 font-medium text-center">Балл</th>
+                      <th className="p-4 font-medium text-center">Эффективность</th>
+                      <th className="p-4 font-medium">Критерии</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-700">
+                    {callsData.map((call) => (
+                      <tr key={call._id} className="hover:bg-gray-700/30 transition-colors">
+                        <td className="p-4 text-sm text-gray-300">
+                          {new Date(call.created_at * 1000).toLocaleString('ru-RU')}
+                        </td>
+                        <td className="p-4 text-sm text-white font-medium">
+                          {call.administrator || '—'}
+                        </td>
+                        <td className="p-4 text-sm text-gray-400 capitalize">
+                          {call.metrics?.call_type_classification || '—'}
+                        </td>
+                        <td className="p-4 text-center">
+                          <span className={`inline-block px-2 py-1 rounded text-xs font-bold ${call.metrics?.overall_score >= 8 ? 'bg-green-900/50 text-green-400' :
+                              call.metrics?.overall_score >= 5 ? 'bg-yellow-900/50 text-yellow-400' :
+                                'bg-red-900/50 text-red-400'
+                            }`}>
+                            {call.metrics?.overall_score?.toFixed(1) || '0.0'}
+                          </span>
+                        </td>
+                        <td className="p-4 text-center">
+                          <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest ${call.metrics?.is_effective
+                              ? 'bg-green-500/20 text-green-500 border border-green-500/30'
+                              : 'bg-red-500/20 text-red-500 border border-red-500/30'
+                            }`}>
+                            {call.metrics?.is_effective ? 'Эффективен' : 'Неэффективен'}
+                          </span>
+                        </td>
+                        <td className="p-4 text-xs text-gray-500 italic max-w-xs truncate">
+                          {call.metrics?.matched_criteria?.join(', ') || 'Нет совпадений'}
+                        </td>
+                      </tr>
+                    ))}
+                    {callsData.length === 0 && (
+                      <tr>
+                        <td colSpan="6" className="p-12 text-center text-gray-500">
+                          Звонки не найдены за выбранный период
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </ThemeProvider>
   );

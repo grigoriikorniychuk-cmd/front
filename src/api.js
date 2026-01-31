@@ -68,13 +68,13 @@ export const getCallsExportResults = async (clientId, startDate, endDate) => {
 
     // Ответ 404 Not Found означает, что процесс еще выполняется
     if (response.status === 404) {
-        console.log('[API] getCallsExportResults - Процесс еще выполняется (404)');
-        return { processing: true };
+      console.log('[API] getCallsExportResults - Процесс еще выполняется (404)');
+      return { processing: true };
     }
 
     const data = await response.json();
     console.log('[API] getCallsExportResults - Response data:', data);
-    
+
     if (!response.ok) {
       throw new Error(data.detail || data.message || "Ошибка при получении результатов экспорта");
     }
@@ -83,7 +83,7 @@ export const getCallsExportResults = async (clientId, startDate, endDate) => {
     console.error("[API] getCallsExportResults - Error:", error);
     // Не пробрасываем ошибку дальше, если это ошибка сети во время поллинга
     if (error.message.includes("Failed to fetch")) {
-        return { processing: true, error: error.message };
+      return { processing: true, error: error.message };
     }
     throw error;
   }
@@ -330,7 +330,7 @@ export const getCallsByLeadId = async (clientId, leadId) => {
   try {
     const url = new URL(`${API_BASE_URL}/calls/list`);
     url.searchParams.append("client_id", clientId);
-        url.searchParams.append("lead_id", leadId);
+    url.searchParams.append("lead_id", leadId);
 
 
 
@@ -394,7 +394,7 @@ export const getLeadContact = async (clientId, leadId) => {
 
     return data;
   } catch (error) {
-        console.warn("Вызов устаревшей функции getLeadContact. Используйте getCallsByLeadId.");
+    console.warn("Вызов устаревшей функции getLeadContact. Используйте getCallsByLeadId.");
     console.error("Error fetching lead contact:", error);
     throw error;
   }
@@ -649,7 +649,7 @@ export const getCallStatsForClinic = async (clientId) => {
     const url = new URL(`${API_BASE_URL}/calls/list`);
     url.searchParams.append('client_id', clientId);
     // Запрашиваем все звонки, можно поставить большой лимит, если API не отдает все по умолчанию
-    url.searchParams.append('limit', '100000'); 
+    url.searchParams.append('limit', '100000');
 
 
     const response = await apiFetch(url.toString());
@@ -669,11 +669,11 @@ export const getCallStatsForClinic = async (clientId) => {
     const maxDate = new Date(Math.max.apply(null, dates));
 
     const formatDate = (date) => {
-        const d = new Date(date);
-        let day = ('0' + d.getDate()).slice(-2);
-        let month = ('0' + (d.getMonth() + 1)).slice(-2);
-        let year = d.getFullYear();
-        return `${day}.${month}.${year}`;
+      const d = new Date(date);
+      let day = ('0' + d.getDate()).slice(-2);
+      let month = ('0' + (d.getMonth() + 1)).slice(-2);
+      let year = d.getFullYear();
+      return `${day}.${month}.${year}`;
     }
 
     return {
@@ -718,14 +718,14 @@ export const syncAndTranscribeClinicData = async (clientId, startDate, endDate) 
     syncUrl.searchParams.append('start_date_str', startDate);
     syncUrl.searchParams.append('end_date_str', endDate);
     syncUrl.searchParams.append('client_id', clientId);
-    
+
     const syncResponse = await apiFetch(syncUrl.toString(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
     });
-    
+
     if (!syncResponse.ok) {
       const syncResult = await syncResponse.json();
       throw new Error(syncResult.detail || syncResult.message || "Ошибка при синхронизации звонков");
@@ -736,7 +736,7 @@ export const syncAndTranscribeClinicData = async (clientId, startDate, endDate) 
     transcribeUrl.searchParams.append('start_date_str', startDate);
     transcribeUrl.searchParams.append('end_date_str', endDate);
     transcribeUrl.searchParams.append('client_id', clientId);
-    
+
     const transcribeResponse = await apiFetch(transcribeUrl.toString(), {
       method: 'POST',
       headers: {
@@ -748,7 +748,7 @@ export const syncAndTranscribeClinicData = async (clientId, startDate, endDate) 
     if (!transcribeResponse.ok) {
       throw new Error(transcribeResult.detail || transcribeResult.message || "Ошибка при транскрипции звонков");
     }
-    
+
     return transcribeResult;
   } catch (error) {
     console.error('Error syncing and transcribing clinic data:', error);
@@ -771,7 +771,7 @@ export const analyzeClinicData = async (clientId, startDate, endDate) => {
     analyzeUrl.searchParams.append('end_date_str', endDate);
     analyzeUrl.searchParams.append('client_id', clientId);
     analyzeUrl.searchParams.append('force_analyze', 'false');
-    
+
     const analyzeResponse = await apiFetch(analyzeUrl.toString(), {
       method: 'POST',
       mode: 'cors', // Добавлено для решения проблем с CORS
@@ -790,7 +790,7 @@ export const analyzeClinicData = async (clientId, startDate, endDate) => {
     recommendationsUrl.searchParams.append('start_date_str', startDate);
     recommendationsUrl.searchParams.append('end_date_str', endDate);
     recommendationsUrl.searchParams.append('client_id', clientId);
-    
+
     const recommendationsResponse = await apiFetch(recommendationsUrl.toString(), {
       method: 'POST',
       mode: 'cors', // Добавлено для решения проблем с CORS
@@ -803,7 +803,7 @@ export const analyzeClinicData = async (clientId, startDate, endDate) => {
     if (!recommendationsResponse.ok) {
       throw new Error(recommendationsResult.detail || recommendationsResult.message || "Ошибка при анализе рекомендаций");
     }
-    
+
     return recommendationsResult;
   } catch (error) {
     console.error('Error analyzing clinic data:', error);
@@ -1421,6 +1421,7 @@ export const getAllCallsFromDb = async (
   skip = 0,
   startDate = null,
   endDate = null,
+  filters = {},
   timeout = DEFAULT_TIMEOUT
 ) => {
   try {
@@ -1438,6 +1439,11 @@ export const getAllCallsFromDb = async (
       queryParams.append("end_date", endDate);
     }
 
+    // Поддержка фильтрации по эффективности
+    if (filters && filters.is_effective !== undefined && filters.is_effective !== null) {
+      queryParams.append("is_effective", filters.is_effective.toString());
+    }
+
     console.log(
       `Получение всех звонков из базы (лимит: ${limit}, пропуск: ${skip}, таймаут: ${timeout / 1000} сек)...`
     );
@@ -1453,12 +1459,12 @@ export const getAllCallsFromDb = async (
       MAX_RETRY_ATTEMPTS, // Используем стандартное количество попыток
       RETRY_DELAY,        // Используем стандартную задержку
       timeout             // Передаем таймаут в fetchWithRetry, если он его поддерживает, или используем fetchWithTimeout
-                        // Если fetchWithRetry не поддерживает таймаут напрямую, его нужно обернуть или модифицировать.
-                        // Судя по коду fetchWithRetry, он не управляет таймаутом запроса, только повторами.
-                        // Правильнее было бы использовать fetchWithTimeout здесь.
-                        // Однако, для простоты и консистентности с getLeadsFromCalls, пока оставим так,
-                        // предполагая, что таймаут контролируется на уровне fetch или серверной стороны.
-                        // В идеале, fetchWithRetry должен быть интегрирован с fetchWithTimeout.
+      // Если fetchWithRetry не поддерживает таймаут напрямую, его нужно обернуть или модифицировать.
+      // Судя по коду fetchWithRetry, он не управляет таймаутом запроса, только повторами.
+      // Правильнее было бы использовать fetchWithTimeout здесь.
+      // Однако, для простоты и консистентности с getLeadsFromCalls, пока оставим так,
+      // предполагая, что таймаут контролируется на уровне fetch или серверной стороны.
+      // В идеале, fetchWithRetry должен быть интегрирован с fetchWithTimeout.
     );
 
     const data = await response.json();
@@ -1473,7 +1479,7 @@ export const getAllCallsFromDb = async (
     // Передаем clientId для возможности обновления токена
     return handleApiError(
       error,
-      clientId, 
+      clientId,
       getAllCallsFromDb, // Функция для повторного вызова
       clientId,          // Параметры для повторного вызова
       limit,
@@ -1588,7 +1594,7 @@ export const startSyncProcess = async (clientId, startDate, endDate) => {
     syncUrl.searchParams.append('start_date_str', startDate);
     syncUrl.searchParams.append('end_date_str', endDate);
     syncUrl.searchParams.append('client_id', clientId);
-    
+
     const response = await apiFetch(syncUrl.toString(), {
       method: 'POST',
       headers: {
@@ -1616,7 +1622,7 @@ export const startTranscriptionProcess = async (clientId, startDate, endDate) =>
     transcribeUrl.searchParams.append('start_date_str', startDate);
     transcribeUrl.searchParams.append('end_date_str', endDate);
     transcribeUrl.searchParams.append('client_id', clientId);
-    
+
     const response = await apiFetch(transcribeUrl.toString(), {
       method: 'POST',
       headers: {
@@ -1644,7 +1650,7 @@ export const startAnalysisProcess = async (clientId, startDate, endDate) => {
     analyzeUrl.searchParams.append('start_date_str', startDate);
     analyzeUrl.searchParams.append('end_date_str', endDate);
     analyzeUrl.searchParams.append('client_id', clientId);
-    
+
     const response = await apiFetch(analyzeUrl.toString(), {
       method: 'POST',
       headers: {
@@ -1672,7 +1678,7 @@ export const startRecommendationsProcess = async (clientId, startDate, endDate) 
     recommendationsUrl.searchParams.append('start_date_str', startDate);
     recommendationsUrl.searchParams.append('end_date_str', endDate);
     recommendationsUrl.searchParams.append('client_id', clientId);
-    
+
     const response = await apiFetch(recommendationsUrl.toString(), {
       method: 'POST',
       headers: {
@@ -1704,7 +1710,7 @@ export const checkTranscriptionStatus = async (clientId, startDate, endDate) => 
     });
 
     const response = await apiFetch(`${API_BASE_URL}/calls/transcribe-by-date-range-status?${params}`);
-    
+
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.detail || error.message || 'Ошибка проверки статуса транскрибации');
@@ -1728,7 +1734,7 @@ export const checkAnalysisStatus = async (clientId, startDate, endDate) => {
     });
 
     const response = await apiFetch(`${API_BASE_URL}/analyze-by-date-range-status?${params}`);
-    
+
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.detail || error.message || 'Ошибка проверки статуса анализа');
@@ -1752,7 +1758,7 @@ export const checkRecommendationsStatus = async (clientId, startDate, endDate) =
     });
 
     const response = await apiFetch(`${API_BASE_URL}/recommendations/analyze-by-date-range-status?${params}`);
-    
+
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.detail || error.message || 'Ошибка проверки статуса анализа рекомендаций');
@@ -2054,6 +2060,59 @@ export const resetClinicLimits = async (clientId, resetType = "monthly") => {
     return await response.json();
   } catch (error) {
     console.error("Ошибка при сбросе лимитов клиники:", error);
+    throw error;
+  }
+};
+
+// ========================================
+// API для управления критериями эффективности
+// ========================================
+
+/**
+ * Получение критериев эффективности для клиники
+ * @param {string} clinicId - UUID клиники
+ * @param {string} callType - Тип звонка (например, "initial", "secondary")
+ * @returns {Promise<object>} - Настройки критериев
+ */
+export const getEfficiencyCriteria = async (clinicId, callType) => {
+  try {
+    const response = await apiFetch(`${API_BASE_URL}/efficiency-criteria/${clinicId}/${callType}`);
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || "Ошибка при получении критериев эффективности");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Ошибка при получении критериев эффективности:", error);
+    throw error;
+  }
+};
+
+/**
+ * Обновление/создание критериев эффективности
+ * @param {object} data - Данные критериев (EfficiencyCriteria модель)
+ * @returns {Promise<object>} - Ответ от API
+ */
+export const updateEfficiencyCriteria = async (data) => {
+  try {
+    const response = await apiFetch(`${API_BASE_URL}/efficiency-criteria`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || "Ошибка при обновлении критериев эффективности");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Ошибка при обновлении критериев эффективности:", error);
     throw error;
   }
 };
