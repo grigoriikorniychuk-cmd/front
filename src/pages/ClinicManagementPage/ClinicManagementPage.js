@@ -17,9 +17,10 @@ import {
   getClinicLimits, // Новый импорт для лимитов
   updateClinicLimits, // Новый импорт для обновления лимитов
   resetClinicLimits, // Новый импорт для сброса лимитов
-  getEfficiencyCriteria, // Импорт для критериев эффективности
-  updateEfficiencyCriteria, // Импорт для критериев эффективности
+  getClinicEfficiencySettings, // Правильный импорт
+  updateClinicEfficiencySettings, // Правильный импорт
 } from "../../api";
+import EfficiencyModal from "../../components/EfficiencyModal";
 
 const ClinicManagementPage = () => {
   const [clinics, setClinics] = useState([]);
@@ -60,10 +61,10 @@ const ClinicManagementPage = () => {
   const [pollingIntervals, setPollingIntervals] = useState({});
 
   // Новые состояния для критериев эффективности
-  const [efficiencyCriteria, setEfficiencyCriteria] = useState(null);
-  const [criteriaCallType, setCriteriaCallType] = useState("initial");
-  const [isCriteriaLoading, setIsCriteriaLoading] = useState(false);
-  const [showCriteriaPanel, setShowCriteriaPanel] = useState(false);
+  const [efficiencySettings, setEfficiencySettings] = useState(null);
+  const [activeCallTypeTab, setActiveCallTypeTab] = useState("primary");
+  const [isSettingsLoading, setIsSettingsLoading] = useState(false);
+  const [showEfficiencyModal, setShowEfficiencyModal] = useState(false);
 
   useEffect(() => {
     const fetchClinicsAndBalance = async () => {
@@ -84,6 +85,55 @@ const ClinicManagementPage = () => {
     if (!dateString) return "";
     const [year, month, day] = dateString.split("-");
     return `${day}.${month}.${year}`;
+  };
+
+  const handleEfficiencySettingsClick = async () => {
+    if (!selectedClinic) return;
+    setIsSettingsLoading(true);
+    try {
+      const result = await getClinicEfficiencySettings(selectedClinic.client_id);
+      if (result && result.success && result.data && result.data.efficiency_settings) {
+        setEfficiencySettings(result.data.efficiency_settings);
+      } else {
+        setEfficiencySettings(null);
+      }
+      setShowEfficiencyModal(true);
+    } catch (error) {
+      console.error("Ошибка при загрузке настроек эффективности:", error);
+      setStatusMessage(`Ошибка загрузки настроек: ${error.message}`);
+    } finally {
+      setIsSettingsLoading(false);
+    }
+  };
+
+  const handleEfficiencyTabChange = (tab) => {
+    setActiveCallTypeTab(tab);
+  };
+
+  const handleEfficiencyChange = (newSettings) => {
+    setEfficiencySettings(newSettings);
+  };
+
+  const handleEfficiencySave = async () => {
+    if (!selectedClinic || !efficiencySettings) return;
+    setIsSettingsLoading(true);
+    try {
+      const result = await updateClinicEfficiencySettings(
+        selectedClinic.client_id,
+        efficiencySettings
+      );
+      if (result && result.success) {
+        setStatusMessage("✅ Настройки эффективности успешно сохранены");
+        setShowEfficiencyModal(false);
+      } else {
+        throw new Error(result.message || "Неизвестная ошибка");
+      }
+    } catch (error) {
+      console.error("Ошибка при сохранении настроек эффективности:", error);
+      setStatusMessage(`❌ Ошибка сохранения: ${error.message}`);
+    } finally {
+      setIsSettingsLoading(false);
+    }
   };
 
   // Вспомогательные функции для управления процессами
@@ -379,6 +429,9 @@ const ClinicManagementPage = () => {
         try {
           const settings = await getClinicSettings(selectedClinic.client_id);
           setAdminDetectionMethod(settings.admin_detection_method || "amocrm");
+
+          // Загрузка настроек эффективности
+          loadEfficiencySettings(selectedClinic.client_id);
         } catch (error) {
           console.error("Ошибка при загрузке настроек:", error);
           setAdminDetectionMethod("amocrm");
@@ -415,51 +468,49 @@ const ClinicManagementPage = () => {
     }
   };
 
-  // Загрузка критериев эффективности
-  const loadEfficiencyCriteria = async (clientId, callType) => {
-    setIsCriteriaLoading(true);
+  // Загрузка настроек эффективности
+  const loadEfficiencySettings = async (clientId) => {
+    setIsSettingsLoading(true);
     try {
-      const data = await getEfficiencyCriteria(clientId, callType);
-      setEfficiencyCriteria(data);
-    } catch (error) {
-      console.error("Ошибка при загрузке критериев:", error);
-      setStatusMessage(`Ошибка при загрузке критериев: ${error.message}`);
-    } finally {
-      setIsCriteriaLoading(false);
-    }
-  };
-
-  // Обработчик изменения значения в критерии
-  const handleCriteriaChange = (field, type, value) => {
-    setEfficiencyCriteria(prev => ({
-      ...prev,
-      [field]: {
-        ...prev[field],
-        [type]: value
+      const response = await getClinicEfficiencySettings(clientId);
+      if (response && response.data && response.data.efficiency_settings) {
+        setEfficiencySettings(response.data.efficiency_settings);
+      } else {
+        // Дефолтные настройки
+        setEfficiencySettings({
+          overall: {
+            effective_range: "7-10",
+            ineffective_range: "1-6"
+          },
+          criteria: {}
+        });
       }
-    }));
-  };
-
-  // Сохранение критериев
-  const handleSaveCriteria = async () => {
-    if (!selectedClinic || !efficiencyCriteria) return;
-
-    setIsCriteriaLoading(true);
-    try {
-      await updateEfficiencyCriteria(efficiencyCriteria);
-      setStatusMessage("Критерии эффективности успешно сохранены!");
     } catch (error) {
-      setStatusMessage(`Ошибка при сохранении критериев: ${error.message}`);
+      console.error("Ошибка при загрузке настроек эффективности:", error);
+      setStatusMessage(`Ошибка при загрузке настроек эффективности: ${error.message}`);
     } finally {
-      setIsCriteriaLoading(false);
+      setIsSettingsLoading(false);
     }
   };
 
-  // Переключение типа звонка в критериях
-  const handleCriteriaTypeChange = (type) => {
-    setCriteriaCallType(type);
-    if (selectedClinic) {
-      loadEfficiencyCriteria(selectedClinic.client_id, type);
+  // Обработчик изменения значения (упрощенный)
+  const handleEfficiencySettingChange = (newSettings) => {
+    setEfficiencySettings(newSettings);
+  };
+
+  // Сохранение настроек эффективности
+  const handleSaveEfficiencySettings = async (newSettings) => {
+    if (!selectedClinic) return;
+
+    setIsSettingsLoading(true);
+    try {
+      await updateClinicEfficiencySettings(selectedClinic.client_id, { efficiency_settings: newSettings });
+      setStatusMessage("Настройки эффективности успешно сохранены!");
+      setShowEfficiencyModal(false);
+    } catch (error) {
+      setStatusMessage(`Ошибка при сохранении настроек: ${error.message}`);
+    } finally {
+      setIsSettingsLoading(false);
     }
   };
 
@@ -720,8 +771,8 @@ const ClinicManagementPage = () => {
                   key={clinic.id}
                   onClick={() => handleSelectClinic(clinic)}
                   className={`p-3 rounded-md cursor-pointer transition-colors mb-2 ${selectedClinic?.id === clinic.id
-                      ? "bg-blue-500 text-white"
-                      : "hover:bg-gray-100"
+                    ? "bg-blue-500 text-white"
+                    : "hover:bg-gray-100"
                     }`}
                 >
                   {clinic.name}
@@ -823,6 +874,23 @@ const ClinicManagementPage = () => {
                       </div>
                     )}
                   </div>
+                </div>
+
+                {/* Кнопка настройки критериев эффективности */}
+                <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-lg">
+                  <h3 className="font-semibold text-lg text-indigo-800 mb-3">
+                    Критерии эффективности
+                  </h3>
+                  <button
+                    onClick={handleEfficiencySettingsClick}
+                    className="w-full flex items-center justify-center px-4 py-3 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors transition-all duration-200"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    Настроить критерии эффективности (19 параметров)
+                  </button>
                 </div>
 
                 {/* Отображение лимитов клиники */}
@@ -995,106 +1063,18 @@ const ClinicManagementPage = () => {
                   </button>
                 </div>
 
-                {/* Раздел настройки эффективности */}
+                {/* Раздел настройки эффективности (Кнопка открытия модального окна) */}
                 <div className="pt-4 border-t border-gray-200">
                   <button
-                    onClick={() => {
-                      setShowCriteriaPanel(!showCriteriaPanel);
-                      if (!showCriteriaPanel && selectedClinic) {
-                        loadEfficiencyCriteria(selectedClinic.client_id, criteriaCallType);
-                      }
-                    }}
-                    className="w-full flex items-center justify-between p-4 bg-indigo-50 border border-indigo-200 rounded-lg text-indigo-800 font-semibold hover:bg-indigo-100 transition-colors"
+                    onClick={handleEfficiencySettingsClick}
+                    className="w-full flex items-center justify-center p-3 bg-indigo-50 border border-indigo-200 rounded-lg text-indigo-700 font-semibold hover:bg-indigo-100 transition-colors shadow-sm"
                   >
-                    <span className="flex items-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                      </svg>
-                      Настройка критериев эффективности
-                    </span>
-                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-5 w-5 transform transition-transform ${showCriteriaPanel ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
+                    Настроить критерии эффективности
                   </button>
-
-                  {showCriteriaPanel && (
-                    <div className="mt-4 p-4 bg-white border border-indigo-100 rounded-lg shadow-inner">
-                      <div className="flex items-center space-x-4 mb-6">
-                        <span className="text-sm font-medium text-gray-700">Тип звонка:</span>
-                        <div className="flex bg-gray-100 rounded-lg p-1">
-                          {[
-                            { id: "initial", label: "Первичный" },
-                            { id: "secondary", label: "Вторичный" },
-                            { id: "confirmation", label: "Подтверждение" }
-                          ].map(type => (
-                            <button
-                              key={type.id}
-                              onClick={() => handleCriteriaTypeChange(type.id)}
-                              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${criteriaCallType === type.id
-                                  ? "bg-white text-indigo-600 shadow-sm"
-                                  : "text-gray-500 hover:text-gray-700"
-                                }`}
-                            >
-                              {type.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {isCriteriaLoading ? (
-                        <div className="py-10 text-center text-gray-400">Загрузка критериев...</div>
-                      ) : efficiencyCriteria ? (
-                        <div className="space-y-4">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {Object.entries(efficiencyCriteria)
-                              .filter(([key]) => !["_id", "client_id", "call_type"].includes(key))
-                              .map(([key, value]) => (
-                                <div key={key} className="p-3 bg-gray-50 rounded-lg border border-gray-200">
-                                  <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
-                                    {key.replace(/_/g, ' ')}
-                                  </label>
-                                  <div className="grid grid-cols-2 gap-3">
-                                    <div>
-                                      <span className="text-[10px] text-green-600 font-semibold uppercase">Эффективно</span>
-                                      <input
-                                        type="text"
-                                        value={value.effective_range}
-                                        onChange={(e) => handleCriteriaChange(key, 'effective_range', e.target.value)}
-                                        placeholder="7-10"
-                                        className="w-full mt-1 p-1.5 text-sm border border-green-200 rounded bg-green-50 outline-none focus:border-green-400"
-                                      />
-                                    </div>
-                                    <div>
-                                      <span className="text-[10px] text-red-600 font-semibold uppercase">Неэффективно</span>
-                                      <input
-                                        type="text"
-                                        value={value.ineffective_range}
-                                        onChange={(e) => handleCriteriaChange(key, 'ineffective_range', e.target.value)}
-                                        placeholder="0-3"
-                                        className="w-full mt-1 p-1.5 text-sm border border-red-200 rounded bg-red-50 outline-none focus:border-red-400"
-                                      />
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
-                          </div>
-
-                          <div className="pt-4 flex justify-end">
-                            <button
-                              onClick={handleSaveCriteria}
-                              className="px-6 py-2 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 shadow-lg transition-all"
-                            >
-                              Сохранить настройки
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="text-center py-10 text-gray-500 italic">
-                          Настройки для этого типа звонка еще не созданы. Отредактируйте поля выше и нажмите сохранить.
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -1114,6 +1094,15 @@ const ClinicManagementPage = () => {
           )}
         </div>
       </div>
+      {/* Модальное окно для настройки критериев эффективности */}
+      <EfficiencyModal
+        show={showEfficiencyModal}
+        onClose={() => setShowEfficiencyModal(false)}
+        settings={efficiencySettings}
+        onChange={handleEfficiencySettingChange}
+        onSave={handleSaveEfficiencySettings}
+        isLoading={isSettingsLoading}
+      />
 
       {/* Модальное окно для пополнения баланса */}
       {showLimitsModal && limitsModalMode === 'update' && (
@@ -1241,8 +1230,155 @@ const ClinicManagementPage = () => {
           </div>
         </div>
       )}
+      {/* Модальное окно для настройки эффективности */}
+      {showEfficiencyModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto">
+          <div className="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 my-8 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-bold flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mr-2 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                Настройка критериев эффективности
+              </h2>
+              <button
+                onClick={() => setShowEfficiencyModal(false)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex items-center space-x-4 mb-6">
+              <span className="text-sm font-medium text-gray-700">Тип звонка:</span>
+              <div className="flex bg-gray-100 rounded-lg p-1">
+                {[
+                  { id: "primary", label: "Первичный" },
+                  { id: "secondary", label: "Вторичный" },
+                  { id: "confirmation", label: "Подтверждение" }
+                ].map(type => (
+                  <button
+                    key={type.id}
+                    onClick={() => setActiveCallTypeTab(type.id)}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${activeCallTypeTab === type.id
+                      ? "bg-white text-indigo-600 shadow-sm"
+                      : "text-gray-500 hover:text-gray-700"
+                      }`}
+                  >
+                    {type.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {isSettingsLoading ? (
+              <div className="py-10 text-center text-gray-400">Загрузка настроек...</div>
+            ) : efficiencySettings && efficiencySettings.call_types && efficiencySettings.call_types[activeCallTypeTab] ? (
+              <div className="space-y-4">
+                <div className="p-3 bg-blue-50 text-blue-800 text-xs rounded mb-4">
+                  Настройте пороговые значения (0-10) для каждого критерия. <br />
+                  <strong>Эффективно:</strong> минимальный балл. <strong>Неэффективно:</strong> максимальный балл для "плохой" оценки.
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {Object.entries(efficiencySettings.call_types[activeCallTypeTab].criteria || {})
+                    .map(([key, value]) => (
+                      <div key={key} className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                        <label className="block text-sm font-bold text-gray-700 uppercase mb-3 border-b border-gray-200 pb-2">
+                          {key === 'greeting' ? 'Приветствие' :
+                            key === 'patient_name' ? 'Имя пациента' :
+                              key === 'appointment_scheduling' ? 'Запись на прием' :
+                                key.replace(/_/g, ' ')}
+                        </label>
+                        <div className="space-y-4">
+                          {/* Порог эффективности */}
+                          <div>
+                            <div className="flex justify-between items-center mb-1">
+                              <span className="text-xs text-green-700 font-semibold uppercase">Порог эффект. (≥)</span>
+                              <span className="text-xs font-bold bg-green-100 text-green-800 px-2 py-0.5 rounded">{value.threshold}</span>
+                            </div>
+                            <input
+                              type="range"
+                              min="0"
+                              max="10"
+                              step="0.5"
+                              value={value.threshold || 0}
+                              onChange={(e) => handleEfficiencySettingChange(activeCallTypeTab, key, 'threshold', e.target.value)}
+                              className="w-full accent-green-600 cursor-pointer"
+                            />
+                            <div className="flex justify-between text-[10px] text-gray-400">
+                              <span>0</span>
+                              <span>5</span>
+                              <span>10</span>
+                            </div>
+                          </div>
+
+                          {/* Вес критерия */}
+                          <div>
+                            <div className="flex justify-between items-center mb-1">
+                              <span className="text-xs text-indigo-700 font-semibold uppercase">Вес (множитель)</span>
+                              <span className="text-xs font-bold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded">{value.weight}</span>
+                            </div>
+                            <input
+                              type="range"
+                              min="0"
+                              max="2"
+                              step="0.1"
+                              value={value.weight || 1.0}
+                              onChange={(e) => handleEfficiencySettingChange(activeCallTypeTab, key, 'weight', e.target.value)}
+                              className="w-full accent-indigo-600 cursor-pointer"
+                            />
+                            <div className="flex justify-between text-[10px] text-gray-400">
+                              <span>0.0</span>
+                              <span>1.0</span>
+                              <span>2.0</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+
+                <div className="pt-4 flex justify-end space-x-3 mt-6 border-t border-gray-100">
+                  <button
+                    onClick={() => setShowEfficiencyModal(false)}
+                    className="px-4 py-2 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition-colors"
+                  >
+                    Закрыть
+                  </button>
+                  <button
+                    onClick={handleSaveEfficiencySettings}
+                    className="px-6 py-2 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 shadow-lg transition-all"
+                  >
+                    Сохранить настройки
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-10 text-gray-500 italic">
+                Настройки для этого типа звонка не найдены.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {/* Modal for Efficiency Settings */}
+      <EfficiencyModal
+        show={showEfficiencyModal}
+        onClose={() => setShowEfficiencyModal(false)}
+        settings={efficiencySettings}
+        activeTab={activeCallTypeTab}
+        onTabChange={setActiveCallTypeTab}
+        onChange={handleEfficiencySettingChange}
+        onSave={handleSaveEfficiencySettings}
+        isLoading={isSettingsLoading}
+      />
     </div>
   );
 };
 
 export default ClinicManagementPage;
+
